@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Proctored Online CBT Exam</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; user-select: none; }
+    .exam-header { background: #0b3c6d; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .timer-box { background: #dc2626; padding: 6px 14px; border-radius: 5px; font-weight: 700; font-size: 16px; }
+    .main-wrap { display: grid; grid-template-columns: 1fr 310px; gap: 15px; padding: 15px; max-width: 1360px; margin: auto; }
+    .q-panel { background: #fff; padding: 22px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .opt-label { display: block; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 10px; cursor: pointer; font-size: 15px; }
+    .opt-label:hover { background: #f8fafc; border-color: #0b3c6d; }
+    .side-panel { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .cam-box { position: relative; background: #000; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+    video { width: 100%; height: 170px; object-fit: cover; display: block; }
+    .proctor-status { font-size: 12px; padding: 6px; background: #dcfce7; color: #166534; font-weight: 600; text-align: center; }
+    .proctor-warn { background: #fee2e2; color: #991b1b; }
+    .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+    .p-btn { padding: 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 4px; cursor: pointer; font-weight: 700; }
+    .p-btn.answered { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .p-btn.current { border: 2px solid #d9531e; }
+    .btn { background: #0b3c6d; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 700; }
+    @media (max-width: 850px) { .main-wrap { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <div class="exam-header">
+    <div><strong id="ex-title">ऑनलाइन परीक्षा (AI Proctored CBT)</strong> | <span id="ex-cand"></span></div>
+    <div class="timer-box">⏱️ शेष समय: <span id="timer">30:00</span></div>
+  </div>
+
+  <div class="main-wrap" id="exam-area">
+    <div class="q-panel">
+      <div style="display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:15px;">
+        <strong>प्रश्न संख्या: <span id="q-num">1</span> / <span id="q-total">0</span></strong>
+        <span id="q-marks" style="font-size:13px;color:#475569;"></span>
+      </div>
+      <h3 id="q-text" style="line-height:1.6;">प्रश्न लोड हो रहा है...</h3>
+      <div id="options-box"></div>
+      <div style="display:flex;justify-content:space-between;margin-top:25px;">
+        <button class="btn" onclick="prevQ()">← पिछला प्रश्न</button>
+        <button class="btn" style="background:#64748b;" onclick="clearResp()">Clear</button>
+        <button class="btn" style="background:#16a34a;" onclick="nextQ()">Save & Next →</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="cam-box">
+        <video id="cam" autoplay muted playsinline></video>
+        <div class="proctor-status" id="proctor-msg">🟢 AI कैमरा व माइक निगरानी सक्रिय</div>
+      </div>
+      <div style="font-size:12px;margin-bottom:10px;color:#475569;">
+        • 8 सेकंड चेहरा गायब होने पर: <b>Auto-Submit</b><br>
+        • 3 बार आवाज़/बातचीत होने पर: <b>Test Lock</b>
+      </div>
+      <strong>Question Palette</strong>
+      <div class="palette" id="palette"></div>
+      <button class="btn" style="width:100%;background:#d9531e;margin-top:18px;" onclick="finishExam('COMPLETED')">✅ परीक्षा सबमिट करें (Final Submit)</button>
+    </div>
+  </div>
+
+  <script>
+    const qsParams = new URLSearchParams(location.search);
+    const reg_no = qsParams.get('reg'), dob = qsParams.get('dob');
+    let questions = [], answers = {}, idx = 0, timeLeft = 1800, submitted = false;
+    let faceMissingSec = 0, noiseStrikes = 0, noiseCooldown = false;
+
+    async function startCBT() {
+      if (!reg_no || !dob) { alert('अमान्य एक्सेस!'); location.href = '/login.html'; return; }
+      const res = await fetch('/api/exam/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no, dob })
+      });
+      const d = await res.json();
+      if (!res.ok) { alert(d.error); location.href = '/login.html'; return; }
+
+      questions = d.questions;
+      timeLeft = (d.duration || 30) * 60;
+      document.getElementById('ex-title').textContent = d.exam_title || 'AI Proctored CBT';
+      document.getElementById('ex-cand').textContent = `${d.candidate.full_name} (${d.candidate.reg_no})`;
+      document.getElementById('q-total').textContent = questions.length;
+
+      await initProctoring();
+      renderQ();
+      setInterval(tickTimer, 1000);
+    }
+
+    async function initProctoring() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const video = document.getElementById('cam');
+        video.srcObject = stream;
+
+        // 1. Face / Presence Detection (Browser FaceDetector + Motion/Frame check fallback)
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const detector = ('FaceDetector' in window) ? new FaceDetector({ fastMode: true }) : null;
+
+        setInterval(async () => {
+          if (submitted || video.readyState < 2) return;
+          let facePresent = false;
+          if (detector) {
+            try {
+              const faces = await detector.detect(video);
+              facePresent = faces.length > 0;
+            } catch (e) { facePresent = true; }
+          } else {
+            canvas.width = 64; canvas.height = 48;
+            ctx.drawImage(video, 0, 0, 64, 48);
+            const frame = ctx.getImageData(0, 0, 64, 48).data;
+            let brightness = 0;
+            for (let i = 0; i < frame.length; i += 4) brightness += (frame[i] + frame[i+1] + frame[i+2]) / 3;
+            facePresent = (brightness / (64 * 48)) > 22; // Detects covered/dark/away camera
+          }
+
+          const statusEl = document.getElementById('proctor-msg');
+          if (!facePresent) {
+            faceMissingSec++;
+            statusEl.className = 'proctor-status proctor-warn';
+            statusEl.textContent = `⚠️ चेहरा नहीं दिख रहा! (${faceMissingSec}/8 सेकंड)`;
+            if (faceMissingSec >= 8) {
+              alert('⚠️ 8 सेकंड तक चेहरा गायब रहने के कारण परीक्षा Auto-Submit की जा रही है!');
+              finishExam('COMPLETED');
+            }
+          } else {
+            faceMissingSec = 0;
+            statusEl.className = 'proctor-status';
+            statusEl.textContent = `🟢 निगरानी सक्रिय | Noise Warnings: ${noiseStrikes}/3`;
+          }
+        }, 1000);
+
+        // 2. Microphone Noise / Talking Detection (3 Strikes = Test Lock)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const analyser = audioCtx.createAnalyser();
+        audioCtx.createMediaStreamSource(stream).connect(analyser);
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+
+        setInterval(() => {
+          if (submitted || noiseCooldown) return;
+          analyser.getByteFrequencyData(dataArr);
+          const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
+          if (avg > 58) {
+            noiseStrikes++;
+            noiseCooldown = true;
+            setTimeout(() => { noiseCooldown = false; }, 3500);
+            if (noiseStrikes >= 3) {
+              alert('🚫 3 बार आवाज़/बातचीत पाए जाने के कारण आपका टेस्ट LOCK कर दिया गया है!');
+              finishExam('LOCKED');
+            } else {
+              alert(`⚠️ चेतावनी (${noiseStrikes}/3): परीक्षा के दौरान बोलना या शोर करना वर्जित है!`);
+            }
+          }
+        }, 600);
+      } catch (err) {
+        alert('परीक्षा देने के लिए कैमरा और माइक्रोफोन की अनुमति (Allow) अनिवार्य है!');
+        location.href = '/login.html';
+      }
+    }
+
+    function renderQ() {
+      if (!questions.length) return;
+      const q = questions[idx];
+      document.getElementById('q-num').textContent = idx + 1;
+      document.getElementById('q-marks').textContent = `सही: +${q.marks} | गलत: -${q.negative_marks}`;
+      document.getElementById('q-text').textContent = q.question_text;
+      const opts = [['A', q.opt_a], ['B', q.opt_b], ['C', q.opt_c], ['D', q.opt_d]];
+      document.getElementById('options-box').innerHTML = opts.map(([k, v]) => `
+        <label class="opt-label">
+          <input type="radio" name="opt" value="${k}" ${answers[q.id] === k ? 'checked' : ''} onchange="answers[${q.id}]='${k}'; renderPalette();">
+          <strong>(${k})</strong> ${v}
+        </label>
+      `).join('');
+      renderPalette();
+    }
+
+    function renderPalette() {
+      document.getElementById('palette').innerHTML = questions.map((q, i) => `
+        <button class="p-btn ${answers[q.id] ? 'answered' : ''} ${i === idx ? 'current' : ''}" onclick="idx=${i};renderQ();">${i + 1}</button>
+      `).join('');
+    }
+
+    function nextQ() { if (idx < questions.length - 1) { idx++; renderQ(); } }
+    function prevQ() { if (idx > 0) { idx--; renderQ(); } }
+    function clearResp() { delete answers[questions[idx].id]; renderQ(); }
+
+    function tickTimer() {
+      if (submitted) return;
+      timeLeft--;
+      const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const s = String(timeLeft % 60).padStart(2, '0');
+      document.getElementById('timer').textContent = `${m}:${s}`;
+      if (timeLeft <= 0) finishExam('COMPLETED');
+    }
+
+    async function finishExam(status) {
+      if (submitted) return;
+      submitted = true;
+      const res = await fetch('/api/exam/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no, answers, status })
+      });
+      const out = await res.json();
+      alert(`परीक्षा समाप्त (${status})! आपका स्कोर सुरक्षित कर लिया गया है।`);
+      location.href = '/login.html?reg=' + encodeURIComponent(reg_no);
+    }
+
+    startCBT();
+  </script>
+</body>
+</html>
