@@ -1,45 +1,215 @@
+async function sha512(str) {
+  const buf = await crypto.subtle.digest('SHA-512', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hmacSha256(key, msg) {
+  const enc = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(msg));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
-    // Agar request /api/ se shuru nahi hoti, toh HTML/CSS files dikhayein
-    if (!url.pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
-    }
-
-    const path = url.pathname.replace('/api/', '');
-    const method = request.method;
-    const corsHeaders = {
+    const cors = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
-
-    if (method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
     const json = (data, status = 200) =>
-      new Response(JSON.stringify(data), {
-        status,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors } });
 
-    const checkAuth = async () => {
+    const getSettingsMap = async (includeSecrets = false) => {
+      const q = includeSecrets
+        ? 'SELECT key, value FROM settings'
+        : "SELECT key, value FROM settings WHERE key NOT IN ('admin_password','payu_salt','razorpay_key_secret')";
+      const rows = await env.DB.prepare(q).all();
+      const map = {};
+      for (const r of rows.results) map[r.key] = r.value;
+      return map;
+    };
+
+    const checkAdmin = async () => {
       const token = (request.headers.get('Authorization') || '').replace('Bearer ', '').trim();
       const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'admin_password'").first();
       return token === (row ? row.value : 'admin123');
     };
 
     try {
+      // PayU Money Auto-Verification Callback (POST form data from PayU)
+      if (url.pathname === '/api/payu/callback' && request.method === 'POST') {
+        const formData = await request.formData();
+        const status = formData.get('status');
+        const txnid = formData.get('txnid');
+        const amount = formData.get('amount');
+        const productinfo = formData.get('productinfo');
+        const firstname = formData.get('firstname');
+        const email = formData.get('email');
+        const postedHash = formData.get('hash');
+        const reg_no = formData.get('udf1');
+
+        const s = await getSettingsMap(true);
+        const seq = `${s.payu_salt}|${status}||||||||||${reg_no}|${email}|${firstname}|${productinfo}|${amount}|${txnid}|${s.payu_key}`;
+        const calcHash = await sha512(seq);
+
+        if (status === 'success' && calcHash === postedHash) {
+          await env.DB.prepare("UPDATE candidates SET payment_status='PAID', payment_gateway='PayU Money', txnid=?, admit_card_issued=1 WHERE reg_no=?")
+            .bind(txnid, reg_no).run();
+          return Response.redirect(`${url.origin}/login.html?reg=${encodeURIComponent(reg_no)}&pay=success`, 302);
+        }
+        return Response.redirect(`${url.origin}/login.html?reg=${encodeURIComponent(reg_no)}&pay=failed`, 302);
+      }
+
+      if (!url.pathname.startsWith('/api/')) {
+        return env.ASSETS.fetch(request);
+      }
+
+      const path = url.pathname.replace('/api/', '');
+      const method = request.method;
+
+      // 1. PUBLIC SITE DATA (CMS + Fees + Exam Info)
       if (path === 'site-data' && method === 'GET') {
-        const settingsRows = await env.DB.prepare('SELECT key, value FROM settings WHERE key != "admin_password"').all();
-        const settings = {};
-        for (const r of settingsRows.results) settings[r.key] = r.value;
+        const settings = await getSettingsMap(false);
         const notices = await env.DB.prepare('SELECT * FROM notices ORDER BY id DESC').all();
         const banners = await env.DB.prepare('SELECT * FROM banners ORDER BY id DESC').all();
         const pages = await env.DB.prepare('SELECT * FROM pages').all();
         return json({ settings, notices: notices.results, banners: banners.results, pages: pages.results });
       }
 
+      // 2. CANDIDATE REGISTRATION (Sequential UP202600110 + Category Fee)
+      if (path === 'register' && method === 'POST') {
+        const d = await request.json();
+        const s = await getSettingsMap(false);
+        const countRow = await env.DB.prepare('SELECT COUNT(*) as cnt FROM candidates').first();
+        const nextNum = parseInt(s.reg_start || '110', 10) + (countRow ? countRow.cnt : 0);
+        const reg_no = `${s.reg_prefix || 'UP2026'}${String(nextNum).padStart(5, '0')}`;
+        const catKey = `fee_${(d.category || 'UR').toUpperCase()}`;
+        const fee_amount = parseInt(s[catKey] || '950', 10);
+
+        await env.DB.prepare(`
+          INSERT INTO candidates (
+            reg_no, post_name, full_name, father_name, mother_name, dob, gender, category,
+            mobile, email, aadhaar, address, state, district, pincode,
+            qualification, board_univ, passing_year, percentage, photo_url, sign_url, fee_amount
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(
+          reg_no, d.post_name || '', d.full_name, d.father_name, d.mother_name || '',
+          d.dob, d.gender, d.category, d.mobile, d.email || '', d.aadhaar || '',
+          d.address || '', d.state || '', d.district || '', d.pincode || '',
+          d.qualification || '', d.board_univ || '', d.passing_year || '', d.percentage || '',
+          d.photo_url || '', d.sign_url || '', fee_amount
+        ).run();
+
+        return json({ success: true, reg_no, fee_amount });
+      }
+
+      // 3. CANDIDATE LOGIN (Reg No + DOB)
+      if (path === 'candidate/login' && method === 'POST') {
+        const { reg_no, dob } = await request.json();
+        const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no) = UPPER(?) AND dob = ?')
+          .bind((reg_no || '').trim(), (dob || '').trim()).first();
+        if (!cand) return json({ success: false, error: 'रजिस्ट्रेशन नंबर या जन्मतिथि गलत है!' }, 401);
+        const settings = await getSettingsMap(false);
+        return json({ success: true, candidate: cand, settings });
+      }
+
+      // 4. PAYU HASH GENERATOR
+      if (path === 'payu/init' && method === 'POST') {
+        const { reg_no } = await request.json();
+        const cand = await env.DB.prepare('SELECT * FROM candidates WHERE reg_no = ?').bind(reg_no).first();
+        if (!cand) return json({ error: 'Candidate not found' }, 404);
+        const s = await getSettingsMap(true);
+        if (!s.payu_key || !s.payu_salt) return json({ error: 'Admin ने PayU API Keys सेट नहीं की हैं।' }, 400);
+
+        const txnid = 'TXN' + Date.now();
+        const amount = Number(cand.fee_amount).toFixed(2);
+        const productinfo = 'ApplicationFee';
+        const firstname = cand.full_name.split(' ')[0];
+        const email = cand.email || 'candidate@vetrielearning.in';
+        const hashStr = `${s.payu_key}|${txnid}|${amount}|${productinfo}|${firstname}|${email}|${cand.reg_no}||||||||||${s.payu_salt}`;
+        const hash = await sha512(hashStr);
+
+        return json({
+          key: s.payu_key,
+          txnid,
+          amount,
+          productinfo,
+          firstname,
+          email,
+          phone: cand.mobile,
+          udf1: cand.reg_no,
+          surl: `${url.origin}/api/payu/callback`,
+          furl: `${url.origin}/api/payu/callback`,
+          hash
+        });
+      }
+
+      // 5. RAZORPAY ORDER & VERIFY
+      if (path === 'razorpay/order' && method === 'POST') {
+        const { reg_no } = await request.json();
+        const cand = await env.DB.prepare('SELECT * FROM candidates WHERE reg_no = ?').bind(reg_no).first();
+        if (!cand) return json({ error: 'Candidate not found' }, 404);
+        const s = await getSettingsMap(true);
+        if (!s.razorpay_key_id || !s.razorpay_key_secret) return json({ error: 'Admin ने Razorpay API Keys सेट नहीं की हैं।' }, 400);
+
+        const auth = btoa(`${s.razorpay_key_id}:${s.razorpay_key_secret}`);
+        const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: cand.fee_amount * 100, currency: 'INR', receipt: cand.reg_no })
+        });
+        const order = await rzpRes.json();
+        if (!rzpRes.ok) return json({ error: order.error?.description || 'Razorpay Order Error' }, 400);
+
+        return json({ key_id: s.razorpay_key_id, order_id: order.id, amount: order.amount, candidate: cand });
+      }
+
+      if (path === 'razorpay/verify' && method === 'POST') {
+        const { reg_no, razorpay_order_id, razorpay_payment_id, razorpay_signature } = await request.json();
+        const s = await getSettingsMap(true);
+        const expectedSig = await hmacSha256(s.razorpay_key_secret, `${razorpay_order_id}|${razorpay_payment_id}`);
+        if (expectedSig !== razorpay_signature) return json({ success: false, error: 'Signature Verification Failed' }, 400);
+
+        await env.DB.prepare("UPDATE candidates SET payment_status='PAID', payment_gateway='Razorpay', txnid=?, admit_card_issued=1 WHERE reg_no=?")
+          .bind(razorpay_payment_id, reg_no).run();
+        return json({ success: true });
+      }
+
+      // 6. CBT EXAM QUESTIONS & SUBMIT
+      if (path === 'exam/start' && method === 'POST') {
+        const { reg_no, dob } = await request.json();
+        const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no)=UPPER(?) AND dob=?').bind(reg_no, dob).first();
+        if (!cand) return json({ error: 'अमान्य लॉगिन विवरण!' }, 401);
+        if (!cand.exam_allowed) return json({ error: 'Admin द्वारा आपकी परीक्षा रोकी गई है (Not Allowed)।' }, 403);
+        if (cand.exam_status === 'COMPLETED' || cand.exam_status === 'LOCKED') {
+          return json({ error: `आपकी परीक्षा पहले ही ${cand.exam_status} हो चुकी है।` }, 403);
+        }
+        const qs = await env.DB.prepare('SELECT id, question_text, opt_a, opt_b, opt_c, opt_d, marks, negative_marks FROM questions').all();
+        const s = await getSettingsMap(false);
+        return json({ candidate: cand, questions: qs.results, duration: parseInt(s.exam_duration_min || '30', 10), exam_title: s.exam_title });
+      }
+
+      if (path === 'exam/submit' && method === 'POST') {
+        const { reg_no, answers, status } = await request.json();
+        const qs = await env.DB.prepare('SELECT id, correct_opt, marks, negative_marks FROM questions').all();
+        let score = 0;
+        for (const q of qs.results) {
+          const ans = answers[q.id];
+          if (ans) {
+            if (ans === q.correct_opt) score += Number(q.marks);
+            else score -= Number(q.negative_marks);
+          }
+        }
+        await env.DB.prepare('UPDATE candidates SET exam_status=?, exam_score=? WHERE reg_no=?')
+          .bind(status || 'COMPLETED', score, reg_no).run();
+        return json({ success: true, score });
+      }
+
+      // 7. ADMIN LOGIN & PROTECTED ROUTES
       if (path === 'login' && method === 'POST') {
         const { password } = await request.json();
         const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'admin_password'").first();
@@ -48,13 +218,23 @@ export default {
         return json({ success: false, error: 'गलत पासवर्ड!' }, 401);
       }
 
-      if (!(await checkAuth())) return json({ error: 'Unauthorized' }, 401);
+      if (!(await checkAdmin())) return json({ error: 'Unauthorized' }, 401);
+
+      if (path === 'admin/full-data' && method === 'GET') {
+        const settings = await getSettingsMap(true);
+        const notices = await env.DB.prepare('SELECT * FROM notices ORDER BY id DESC').all();
+        const banners = await env.DB.prepare('SELECT * FROM banners ORDER BY id DESC').all();
+        const pages = await env.DB.prepare('SELECT * FROM pages').all();
+        const candidates = await env.DB.prepare('SELECT * FROM candidates ORDER BY id DESC').all();
+        const questions = await env.DB.prepare('SELECT * FROM questions ORDER BY id DESC').all();
+        return json({ settings, notices: notices.results, banners: banners.results, pages: pages.results, candidates: candidates.results, questions: questions.results });
+      }
 
       if (path === 'settings' && method === 'POST') {
         const body = await request.json();
         const stmt = env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
         const batch = Object.entries(body)
-          .filter(([k, v]) => v !== undefined && !(k === 'admin_password' && v.trim() === ''))
+          .filter(([k, v]) => v !== undefined && !(k === 'admin_password' && String(v).trim() === ''))
           .map(([k, v]) => stmt.bind(k, String(v)));
         if (batch.length > 0) await env.DB.batch(batch);
         return json({ success: true });
@@ -66,7 +246,6 @@ export default {
           .bind(category || 'notice', title, link || '#', notice_date || '', is_new ? 1 : 0).run();
         return json({ success: true });
       }
-
       if (path.startsWith('notices/') && method === 'DELETE') {
         await env.DB.prepare('DELETE FROM notices WHERE id = ?').bind(path.split('/')[1]).run();
         return json({ success: true });
@@ -77,7 +256,6 @@ export default {
         await env.DB.prepare('INSERT INTO banners (image_url, caption) VALUES (?, ?)').bind(image_url, caption || '').run();
         return json({ success: true });
       }
-
       if (path.startsWith('banners/') && method === 'DELETE') {
         await env.DB.prepare('DELETE FROM banners WHERE id = ?').bind(path.split('/')[1]).run();
         return json({ success: true });
@@ -86,6 +264,31 @@ export default {
       if (path === 'pages' && method === 'POST') {
         const { slug, title, content } = await request.json();
         await env.DB.prepare('INSERT OR REPLACE INTO pages (slug, title, content) VALUES (?, ?, ?)').bind(slug, title, content).run();
+        return json({ success: true });
+      }
+
+      // Admin Candidate Controls (Fee Paid Toggle, Admit Card Issue/Revoke, Exam Allow ON/OFF, Result Publish, Delete)
+      if (path === 'admin/candidate/update' && method === 'POST') {
+        const { id, field, value } = await request.json();
+        const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status'];
+        if (!allowed.includes(field)) return json({ error: 'Invalid field' }, 400);
+        await env.DB.prepare(`UPDATE candidates SET ${field} = ? WHERE id = ?`).bind(value, id).run();
+        return json({ success: true });
+      }
+      if (path.startsWith('admin/candidate/') && method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM candidates WHERE id = ?').bind(path.split('/')[2]).run();
+        return json({ success: true });
+      }
+
+      // Admin Question Bank
+      if (path === 'admin/questions' && method === 'POST') {
+        const q = await request.json();
+        await env.DB.prepare('INSERT INTO questions (question_text, opt_a, opt_b, opt_c, opt_d, correct_opt, marks, negative_marks) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(q.question_text, q.opt_a, q.opt_b, q.opt_c, q.opt_d, q.correct_opt, q.marks || 2, q.negative_marks || 0.5).run();
+        return json({ success: true });
+      }
+      if (path.startsWith('admin/questions/') && method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM questions WHERE id = ?').bind(path.split('/')[2]).run();
         return json({ success: true });
       }
 
