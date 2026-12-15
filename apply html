@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ऑनलाइन आवेदन पत्र (5-Step Registration)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #1e293b; }
+    .header { background: #0b3c6d; color: #fff; padding: 15px 5%; border-bottom: 4px solid #d9531e; display: flex; justify-content: space-between; align-items: center; }
+    .container { max-width: 850px; margin: 25px auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .steps-bar { display: flex; justify-content: space-between; margin-bottom: 25px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; gap: 5px; flex-wrap: wrap; }
+    .step-pill { padding: 7px 12px; border-radius: 20px; background: #e2e8f0; font-size: 13px; font-weight: 700; color: #475569; }
+    .step-pill.active { background: #d9531e; color: #fff; }
+    .step-pill.done { background: #16a34a; color: #fff; }
+    .step-box { display: none; }
+    .step-box.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+    label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 14px; margin-bottom: 12px; }
+    .btn-row { display: flex; justify-content: space-between; margin-top: 20px; }
+    .btn { background: #0b3c6d; color: #fff; border: none; padding: 11px 22px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .btn-next { background: #d9531e; }
+    .fee-banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 10px 15px; border-radius: 5px; font-weight: 700; color: #92400e; margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div><strong id="org-name" style="font-size:18px;">ऑनलाइन आवेदन पोर्टल</strong></div>
+    <div><a href="/" style="color:#fff;margin-right:15px;">🏠 Home</a><a href="/login.html" style="color:#fde047;font-weight:bold;">🔐 Candidate Login</a></div>
+  </div>
+
+  <div class="container" id="form-wrapper">
+    <div class="steps-bar">
+      <div class="step-pill active" id="p1">भाग-1: व्यक्तिगत विवरण</div>
+      <div class="step-pill" id="p2">भाग-2: संपर्क व श्रेणी</div>
+      <div class="step-pill" id="p3">भाग-3: पता विवरण</div>
+      <div class="step-pill" id="p4">भाग-4: शैक्षणिक योग्यता</div>
+      <div class="step-pill" id="p5">भाग-5: फोटो व हस्ताक्षर</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="step-box active" id="step-1">
+      <h3>भाग-1: पद व व्यक्तिगत विवरण</h3>
+      <div class="grid">
+        <div>
+          <label>आवेदित पद (Post Name) *</label>
+          <select id="post_name">
+            <option value="प्रवक्ता / सहायक आचार्य">प्रवक्ता / सहायक आचार्य</option>
+            <option value="कनिष्ठ सहायक / लिपिक">कनिष्ठ सहायक / लिपिक</option>
+            <option value="क्षेत्रीय अधिकारी">क्षेत्रीय अधिकारी</option>
+          </select>
+        </div>
+        <div><label>अभ्यर्थी का पूरा नाम *</label><input id="full_name" required></div>
+        <div><label>पिता का नाम *</label><input id="father_name" required></div>
+        <div><label>माता का नाम *</label><input id="mother_name" required></div>
+        <div><label>जन्मतिथि (Date of Birth) *</label><input type="date" id="dob" required></div>
+        <div>
+          <label>लिंग (Gender) *</label>
+          <select id="gender"><option value="Male">पुरुष (Male)</option><option value="Female">महिला (Female)</option><option value="Other">अन्य</option></select>
+        </div>
+      </div>
+      <div class="btn-row"><span></span><button class="btn btn-next" onclick="goStep(2)">Next (भाग-2) →</button></div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step-box" id="step-2">
+      <h3>भाग-2: श्रेणी (Category) व संपर्क विवरण</h3>
+      <div class="fee-banner" id="fee-display">चयनित श्रेणी के अनुसार आवेदन शुल्क: ₹950</div>
+      <div class="grid">
+        <div>
+          <label>श्रेणी (Category) *</label>
+          <select id="category" onchange="updateFee()">
+            <option value="UR">UR (सामान्य वर्ग)</option>
+            <option value="EWS">EWS (आर्थिक रूप से कमजोर)</option>
+            <option value="OBC">OBC (अन्य पिछड़ा वर्ग)</option>
+            <option value="SC">SC (अनुसूचित जाति)</option>
+            <option value="ST">ST (अनुसूचित जनजाति)</option>
+          </select>
+        </div>
+        <div><label>मोबाइल नंबर (10 अंक) *</label><input id="mobile" maxlength="10" required></div>
+        <div><label>ईमेल आईडी *</label><input type="email" id="email"></div>
+        <div><label>आधार कार्ड नंबर</label><input id="aadhaar" maxlength="12"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="goStep(1)">← Previous</button><button class="btn btn-next" onclick="goStep(3)">Next (भाग-3) →</button></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step-box" id="step-3">
+      <h3>भाग-3: स्थायी पता विवरण</h3>
+      <label>पूरा पता (ग्राम / मोहल्ला / पोस्ट) *</label><textarea id="address" rows="2"></textarea>
+      <div class="grid">
+        <div><label>राज्य (State) *</label><input id="state" value="उत्तर प्रदेश"></div>
+        <div><label>जिला (District) *</label><input id="district"></div>
+        <div><label>पिनकोड (Pincode) *</label><input id="pincode" maxlength="6"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="goStep(2)">← Previous</button><button class="btn btn-next" onclick="goStep(4)">Next (भाग-4) →</button></div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step-box" id="step-4">
+      <h3>भाग-4: शैक्षणिक योग्यता (Educational Qualification)</h3>
+      <div class="grid">
+        <div>
+          <label>उच्चतम योग्यता *</label>
+          <select id="qualification">
+            <option value="10th / हाईस्कूल">10th / हाईस्कूल</option>
+            <option value="12th / इंटरमीडिएट">12th / इंटरमीडिएट</option>
+            <option value="स्नातक (Graduation)">स्नातक (Graduation)</option>
+            <option value="परास्नातक (Post Graduation)">परास्नातक (Post Graduation)</option>
+          </select>
+        </div>
+        <div><label>बोर्ड / विश्वविद्यालय का नाम *</label><input id="board_univ"></div>
+        <div><label>उत्तीर्ण वर्ष (Passing Year) *</label><input id="passing_year" placeholder="2024"></div>
+        <div><label>प्राप्तांक प्रतिशत (%) *</label><input id="percentage" placeholder="75.5"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="goStep(3)">← Previous</button><button class="btn btn-next" onclick="goStep(5)">Next (भाग-5) →</button></div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step-box" id="step-5">
+      <h3>भाग-5: पासपोर्ट फोटो व हस्ताक्षर अपलोड</h3>
+      <div class="grid">
+        <div>
+          <label>पासपोर्ट साइज फोटो अपलोड करें *</label>
+          <input type="file" accept="image/*" onchange="processImg(this, 'photo')">
+          <img id="prev-photo" style="height:120px;border:1px solid #ccc;display:none;margin-top:8px;">
+        </div>
+        <div>
+          <label>हस्ताक्षर (Signature) अपलोड करें *</label>
+          <input type="file" accept="image/*" onchange="processImg(this, 'sign')">
+          <img id="prev-sign" style="height:60px;border:1px solid #ccc;display:none;margin-top:8px;">
+        </div>
+      </div>
+      <p style="margin-top:15px;font-size:13px;"><input type="checkbox" id="decl" style="width:auto;"> मैं घोषणा करता/करती हूँ कि मेरे द्वारा भरी गई सभी जानकारियाँ सत्य हैं।</p>
+      <div class="btn-row"><button class="btn" onclick="goStep(4)">← Previous</button><button class="btn" style="background:#16a34a;" id="sub-btn" onclick="submitForm()">✅ Submit Application</button></div>
+    </div>
+  </div>
+
+  <!-- SUCCESS SCREEN -->
+  <div class="container" id="success-box" style="display:none;text-align:center;">
+    <h2 style="color:#16a34a;">🎉 आवेदन सफलतापूर्वक सबमिट हो गया!</h2>
+    <p style="font-size:16px;">आपका रजिस्ट्रेशन नंबर: <strong id="out-reg" style="font-size:22px;color:#0b3c6d;"></strong></p>
+    <p style="font-size:15px;">श्रेणीवार देय आवेदन शुल्क: <strong id="out-fee" style="color:#d9531e;"></strong></p>
+    <p style="color:#475569;">कृपया अपना रजिस्ट्रेशन नंबर नोट कर लें। शुल्क भुगतान, एडमिट कार्ड और ऑनलाइन परीक्षा के लिए नीचे लॉगिन करें:</p>
+    <a id="dash-link" href="/login.html"><button class="btn btn-next" style="font-size:16px;margin-top:10px;">💳 शुल्क जमा करें व कैंडिडेट डैशबोर्ड खोलें →</button></a>
+  </div>
+
+  <script>
+    let fees = { UR: 950, EWS: 850, OBC: 850, SC: 650, ST: 650 };
+    let photoData = '', signData = '';
+
+    fetch('/api/site-data').then(r => r.json()).then(d => {
+      const s = d.settings || {};
+      if (s.site_title_hi) document.getElementById('org-name').textContent = s.site_title_hi;
+      fees = { UR: s.fee_UR || 950, EWS: s.fee_EWS || 850, OBC: s.fee_OBC || 850, SC: s.fee_SC || 650, ST: s.fee_ST || 650 };
+      updateFee();
+    });
+
+    function updateFee() {
+      const cat = document.getElementById('category').value;
+      document.getElementById('fee-display').textContent = `चयनित श्रेणी (${cat}) के अनुसार आवेदन शुल्क: ₹${fees[cat]}`;
+    }
+
+    function goStep(n) {
+      if (n === 2 && (!document.getElementById('full_name').value || !document.getElementById('father_name').value || !document.getElementById('dob').value)) {
+        return alert('कृपया नाम, पिता का नाम और जन्मतिथि अवश्य भरें!');
+      }
+      if (n === 3 && document.getElementById('mobile').value.length < 10) {
+        return alert('कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें!');
+      }
+      document.querySelectorAll('.step-box').forEach(b => b.classList.remove('active'));
+      document.getElementById('step-' + n).classList.add('active');
+      for (let i = 1; i <= 5; i++) {
+        const p = document.getElementById('p' + i);
+        p.classList.remove('active', 'done');
+        if (i < n) p.classList.add('done');
+        if (i === n) p.classList.add('active');
+      }
+    }
+
+    function processImg(input, type) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = type === 'photo' ? 220 : 250;
+          const scale = maxW / img.width;
+          canvas.width = maxW;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const b64 = canvas.toDataURL('image/jpeg', 0.8);
+          if (type === 'photo') { photoData = b64; const p = document.getElementById('prev-photo'); p.src = b64; p.style.display = 'block'; }
+          else { signData = b64; const p = document.getElementById('prev-sign'); p.src = b64; p.style.display = 'block'; }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitForm() {
+      if (!photoData || !signData) return alert('कृपया फोटो और हस्ताक्षर दोनों अपलोड करें!');
+      if (!document.getElementById('decl').checked) return alert('कृपया घोषणा बॉक्स पर टिक करें!');
+      const btn = document.getElementById('sub-btn');
+      btn.disabled = true; btn.textContent = 'सबमिट हो रहा है...';
+
+      const payload = {
+        post_name: document.getElementById('post_name').value,
+        full_name: document.getElementById('full_name').value,
+        father_name: document.getElementById('father_name').value,
+        mother_name: document.getElementById('mother_name').value,
+        dob: document.getElementById('dob').value,
+        gender: document.getElementById('gender').value,
+        category: document.getElementById('category').value,
+        mobile: document.getElementById('mobile').value,
+        email: document.getElementById('email').value,
+        aadhaar: document.getElementById('aadhaar').value,
+        address: document.getElementById('address').value,
+        state: document.getElementById('state').value,
+        district: document.getElementById('district').value,
+        pincode: document.getElementById('pincode').value,
+        qualification: document.getElementById('qualification').value,
+        board_univ: document.getElementById('board_univ').value,
+        passing_year: document.getElementById('passing_year').value,
+        percentage: document.getElementById('percentage').value,
+        photo_url: photoData,
+        sign_url: signData
+      };
+
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      if (out.success) {
+        document.getElementById('form-wrapper').style.display = 'none';
+        document.getElementById('success-box').style.display = 'block';
+        document.getElementById('out-reg').textContent = out.reg_no;
+        document.getElementById('out-fee').textContent = '₹' + out.fee_amount;
+        document.getElementById('dash-link').href = '/login.html?reg=' + encodeURIComponent(out.reg_no);
+      } else {
+        alert('Error: ' + (out.error || 'Failed'));
+        btn.disabled = false; btn.textContent = '✅ Submit Application';
+      }
+    }
+  </script>
+</body>
+</html>
