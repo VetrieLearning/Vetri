@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>शिक्षा सेवा चयन आयोग | Official Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0b3c6d;
+      --secondary: #d9531e;
+      --accent: #f4f7fb;
+      --border: #d0d7de;
+      --text: #1f2937;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans Devanagari', 'Roboto', sans-serif; color: var(--text); background: #eef2f6; line-height: 1.5; }
+    a { text-decoration: none; color: inherit; }
+
+    /* Top Accessibility Bar */
+    .top-bar { background: #07284a; color: #fff; font-size: 13px; padding: 6px 5%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .top-bar-controls button { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 2px 8px; cursor: pointer; border-radius: 3px; font-size: 12px; margin-left: 4px; }
+    .admin-btn { background: var(--secondary) !important; border: none !important; font-weight: bold; }
+
+    /* Main Header */
+    .main-header { background: #fff; padding: 15px 5%; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--secondary); gap: 15px; }
+    .header-left { display: flex; align-items: center; gap: 15px; }
+    .header-left img, .header-right img { height: 72px; width: auto; object-fit: contain; }
+    .site-titles h1 { color: var(--primary); font-size: 24px; font-weight: 700; line-height: 1.2; }
+    .site-titles h2 { color: #333; font-size: 15px; font-weight: 700; letter-spacing: 0.5px; margin-top: 2px; }
+    .site-titles p { color: var(--secondary); font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+    /* Navigation Bar */
+    nav { background: var(--primary); padding: 0 5%; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
+    nav ul { list-style: none; display: flex; flex-wrap: wrap; }
+    nav ul li a { display: block; color: #fff; padding: 12px 16px; font-size: 14px; font-weight: 600; border-right: 1px solid rgba(255,255,255,0.1); transition: 0.2s; cursor: pointer; }
+    nav ul li a:hover, nav ul li a.active { background: var(--secondary); }
+
+    /* Hero Banner Slider */
+    .hero-slider { position: relative; width: 100%; height: 320px; overflow: hidden; background: #1a2a3a; }
+    .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
+    .slide.active { opacity: 1; }
+    .slide img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.75); }
+    .slide-caption { position: absolute; bottom: 25px; left: 5%; right: 5%; background: rgba(11, 60, 109, 0.85); color: #fff; padding: 12px 20px; border-left: 5px solid var(--secondary); font-size: 17px; font-weight: 600; border-radius: 3px; }
+
+    /* Ticker Bar */
+    .ticker-wrap { background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; overflow: hidden; }
+    .ticker-label { background: var(--secondary); color: #fff; padding: 10px 18px; font-weight: 700; font-size: 14px; white-space: nowrap; z-index: 2; }
+    .ticker-content { white-space: nowrap; padding-left: 100%; animation: ticker 25s linear infinite; font-weight: 600; color: var(--primary); font-size: 14px; }
+    .ticker-wrap:hover .ticker-content { animation-play-state: paused; }
+    @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+    /* Container & 3-Column Gov Grid */
+    .container { max-width: 1280px; margin: 22px auto; padding: 0 15px; }
+    .grid-3 { display: grid; grid-template-columns: 270px 1fr 290px; gap: 20px; align-items: start; }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    .card-header { background: var(--primary); color: #fff; padding: 11px 15px; font-size: 15px; font-weight: 700; border-bottom: 3px solid var(--secondary); display: flex; justify-content: space-between; align-items: center; }
+    .card-body { padding: 15px; }
+
+    /* Quick Links */
+    .quick-links { list-style: none; }
+    .quick-links li { border-bottom: 1px dashed #ddd; }
+    .quick-links li:last-child { border-bottom: none; }
+    .quick-links li a { display: flex; align-items: center; gap: 8px; padding: 10px 5px; font-size: 14px; font-weight: 600; color: var(--primary); transition: 0.2s; }
+    .quick-links li a:hover { color: var(--secondary); padding-left: 10px; }
+
+    /* Notice Tabs & List */
+    .tabs { display: flex; background: #e5ebf3; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .tab-btn { padding: 10px 15px; border: none; background: transparent; font-weight: 700; font-size: 13.5px; cursor: pointer; color: #333; border-right: 1px solid #cbd5e1; }
+    .tab-btn.active { background: var(--secondary); color: #fff; }
+    .notice-list { list-style: none; max-height: 410px; overflow-y: auto; }
+    .notice-item { padding: 12px 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .notice-item:hover { background: #f8fafc; }
+    .notice-title { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .notice-title:hover { color: var(--secondary); text-decoration: underline; }
+    .notice-meta { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .badge-new { background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; margin-left: 6px; animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+
+    /* Chairman / Official Profile */
+    .profile-box { text-align: center; }
+    .profile-box img { width: 115px; height: 115px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); padding: 3px; margin-bottom: 10px; }
+    .profile-box h4 { color: var(--primary); font-size: 16px; }
+    .profile-box span { display: block; color: var(--secondary); font-size: 13px; font-weight: 700; margin: 3px 0 8px; }
+    .profile-box p { font-size: 13px; color: #475569; font-style: italic; background: #f8fafc; padding: 8px; border-radius: 4px; border: 1px solid #e2e8f0; }
+
+    /* Dynamic Page Modal/Section */
+    #dynamic-page-view { display: none; }
+
+    /* Footer */
+    footer { background: #07284a; color: #cbd5e1; margin-top: 30px; border-top: 4px solid var(--secondary); }
+    .footer-grid { max-width: 1280px; margin: auto; padding: 30px 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 25px; font-size: 14px; }
+    .footer-grid h3 { color: #fff; margin-bottom: 12px; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 6px; }
+    .footer-bottom { background: #04192e; text-align: center; padding: 12px; font-size: 13px; color: #94a3b8; }
+
+    @media (max-width: 960px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .main-header { flex-direction: column; text-align: center; }
+      .header-left { flex-direction: column; }
+      .hero-slider { height: 220px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div>भारत सरकार / राज्य शिक्षा चयन पोर्टल | आधिकारिक वेबसाइट</div>
+    <div class="top-bar-controls">
+      <button onclick="changeFont(-1)">A-</button>
+      <button onclick="changeFont(0)">A</button>
+      <button onclick="changeFont(1)">A+</button>
+      <a href="/admin.html"><button class="admin-btn">🔐 Admin Login</button></a>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="main-header">
+    <div class="header-left">
+      <img id="logo-left" src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Logo">
+      <div class="site-titles">
+        <h1 id="title-hi">वेट्री शिक्षा सेवा चयन आयोग</h1>
+        <h2 id="title-en">VETRIE EDUCATION SERVICE SELECTION COMMISSION</h2>
+        <p id="subtitle">उत्तर प्रदेश शासन के अधीन स्वायत्तशासी संस्था</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <img id="logo-right" src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Seal_of_Uttar_Pradesh.svg" alt="Seal">
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav>
+    <ul>
+      <li><a onclick="showHome()" class="active" id="nav-home">मुख्य पृष्ठ (Home)</a></li>
+      <li><a onclick="openPage('about')">आयोग का परिचय (About Us)</a></li>
+      <li><a onclick="filterTab('advertisement')">विज्ञापन (Advertisements)</a></li>
+      <li><a onclick="openPage('calendar')">परीक्षा कैलेंडर (Exam Calendar)</a></li>
+      <li><a onclick="openPage('syllabus')">पाठ्यक्रम (Syllabus)</a></li>
+      <li><a onclick="filterTab('admit_card')">प्रवेश पत्र (Admit Card)</a></li>
+      <li><a onclick="filterTab('result')">चयन परिणाम (Results)</a></li>
+      <li><a onclick="openPage('contact')">संपर्क करें (Contact Us)</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero Slider -->
+  <div class="hero-slider" id="hero-slider"></div>
+
+  <!-- Scrolling News Ticker -->
+  <div class="ticker-wrap">
+    <div class="ticker-label">ताज़ा सूचना (FLASH)</div>
+    <div class="ticker-content" id="ticker-text">लोड हो रहा है...</div>
+  </div>
+
+  <!-- Main Content Area -->
+  <div class="container">
+    <!-- Dynamic Page View (When user clicks About, Syllabus, Calendar, Contact) -->
+    <div id="dynamic-page-view" class="card">
+      <div class="card-header">
+        <span id="page-view-title">शीर्षक</span>
+        <button onclick="showHome()" style="background:#fff;color:#0b3c6d;border:none;padding:4px 10px;border-radius:3px;cursor:pointer;font-weight:bold;">← मुख्य पृष्ठ पर जाएं</button>
+      </div>
+      <div class="card-body" id="page-view-content" style="font-size:15px; line-height:1.8;"></div>
+    </div>
+
+    <!-- Home 3-Column Grid -->
+    <div class="grid-3" id="home-grid">
+      <!-- Left Column: Important Links -->
+      <div>
+        <div class="card">
+          <div class="card-header">महत्वपूर्ण लिंक (Important Links)</div>
+          <div class="card-body" style="padding: 5px 15px;">
+            <ul class="quick-links">
+              <li><a onclick="filterTab('advertisement')" style="cursor:pointer;">➤ ऑनलाइन आवेदन (Apply Online)</a></li>
+              <li><a onclick="filterTab('admit_card')" style="cursor:pointer;">➤ प्रवेश पत्र डाउनलोड (Admit Card)</a></li>
+              <li><a onclick="filterTab('result')" style="cursor:pointer;">➤ परीक्षा परिणाम (Exam Results)</a></li>
+              <li><a onclick="openPage('calendar')" style="cursor:pointer;">➤ वार्षिक परीक्षा कैलेंडर</a></li>
+              <li><a onclick="openPage('syllabus')" style="cursor:pointer;">➤ नवीनतम पाठ्यक्रम (Syllabus)</a></li>
+              <li><a href="/admin.html">➤ विभागीय लॉगिन (Admin Panel)</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">हेल्पडेस्क (Helpdesk)</div>
+          <div class="card-body" style="font-size:13.5px;">
+            <p><strong>📞 हेल्पलाइन:</strong> <span id="side-helpline"></span></p>
+            <p style="margin-top:6px;"><strong>✉️ ईमेल:</strong> <span id="side-email"></span></p>
+            <p style="margin-top:6px; color:#64748b; font-size:12px;">(समय: प्रातः 10:00 से सायं 05:00 बजे तक)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Column: Notice Board -->
+      <div>
+        <div class="card">
+          <div class="card-header">सूचना पट्ट / विज्ञप्ति (Notice Board)</div>
+          <div class="tabs">
+            <button class="tab-btn active" onclick="renderNotices('all', this)">सभी सूचनाएं</button>
+            <button class="tab-btn" onclick="renderNotices('notice', this)">विज्ञप्ति (Notices)</button>
+            <button class="tab-btn" onclick="renderNotices('advertisement', this)">विज्ञापन</button>
+            <button class="tab-btn" onclick="renderNotices('admit_card', this)">प्रवेश पत्र</button>
+            <button class="tab-btn" onclick="renderNotices('result', this)">परिणाम</button>
+          </div>
+          <ul class="notice-list" id="notice-list">
+            <li class="notice-item">सूचनाएं लोड हो रही हैं...</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Column: Chairman / Official Profile -->
+      <div>
+        <div class="card">
+          <div class="card-header">अध्यक्ष संदेश (Message)</div>
+          <div class="card-body profile-box">
+            <img id="official-photo" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Chairman">
+            <h4 id="official-name">प्रो. के. एस. वर्मा</h4>
+            <span id="official-designation">अध्यक्ष, चयन आयोग</span>
+            <p id="official-message">"आयोग पारदर्शी एवं निष्पक्ष चयन प्रक्रिया के लिए प्रतिबद्ध है।"</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h3>आयोग का पता</h3>
+        <p id="footer-address"></p>
+      </div>
+      <div>
+        <h3>त्वरित लिंक</h3>
+        <p><a onclick="openPage('about')" style="cursor:pointer;">• आयोग के बारे में</a></p>
+        <p><a onclick="openPage('calendar')" style="cursor:pointer;">• परीक्षा कैलेंडर</a></p>
+        <p><a href="/admin.html">• एडमिन लॉगिन</a></p>
+      </div>
+      <div>
+        <h3>संपर्क जानकारी</h3>
+        <p>हेल्पलाइन: <span id="footer-helpline"></span></p>
+        <p>ईमेल: <span id="footer-email"></span></p>
+      </div>
+    </div>
+    <div class="footer-bottom" id="footer-text"></div>
+  </footer>
+
+  <script>
+    let siteData = { settings: {}, notices: [], banners: [], pages: [] };
+    let currentSlide = 0;
+
+    async function loadSiteData() {
+      try {
+        const res = await fetch('/api/site-data');
+        siteData = await res.json();
+        const s = siteData.settings;
+
+        if (s.site_title_hi) {
+          document.getElementById('title-hi').textContent = s.site_title_hi;
+          document.title = s.site_title_hi + ' | Official Portal';
+        }
+        if (s.site_title_en) document.getElementById('title-en').textContent = s.site_title_en;
+        if (s.site_subtitle) document.getElementById('subtitle').textContent = s.site_subtitle;
+        if (s.logo_url) document.getElementById('logo-left').src = s.logo_url;
+        if (s.right_logo_url) document.getElementById('logo-right').src = s.right_logo_url;
+        if (s.ticker_text) document.getElementById('ticker-text').textContent = s.ticker_text;
+
+        if (s.official_name) document.getElementById('official-name').textContent = s.official_name;
+        if (s.official_designation) document.getElementById('official-designation').textContent = s.official_designation;
+        if (s.official_photo) document.getElementById('official-photo').src = s.official_photo;
+        if (s.official_message) document.getElementById('official-message').textContent = `"${s.official_message}"`;
+
+        if (s.helpline) {
+          document.getElementById('side-helpline').textContent = s.helpline;
+          document.getElementById('footer-helpline').textContent = s.helpline;
+        }
+        if (s.email) {
+          document.getElementById('side-email').textContent = s.email;
+          document.getElementById('footer-email').textContent = s.email;
+        }
+        if (s.address) document.getElementById('footer-address').textContent = s.address;
+        if (s.footer_text) document.getElementById('footer-text').textContent = s.footer_text;
+
+        renderBanners();
+        renderNotices('all');
+      } catch (e) {
+        console.error('Error loading site data:', e);
+      }
+    }
+
+    function renderBanners() {
+      const slider = document.getElementById('hero-slider');
+      if (!siteData.banners.length) return;
+      slider.innerHTML = siteData.banners.map((b, i) => `
+        <div class="slide ${i === 0 ? 'active' : ''}">
+          <img src="${b.image_url}" alt="Banner">
+          ${b.caption ? `<div class="slide-caption">${b.caption}</div>` : ''}
+        </div>
+      `).join('');
+
+      if (siteData.banners.length > 1) {
+        setInterval(() => {
+          const slides = document.querySelectorAll('.slide');
+          slides[currentSlide].classList.remove('active');
+          currentSlide = (currentSlide + 1) % slides.length;
+          slides[currentSlide].classList.add('active');
+        }, 4500);
+      }
+    }
+
+    function renderNotices(filter, btnElement) {
+      if (btnElement) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+      }
+      const list = document.getElementById('notice-list');
+      const filtered = filter === 'all' ? siteData.notices : siteData.notices.filter(n => n.category === filter);
+
+      if (!filtered.length) {
+        list.innerHTML = '<li class="notice-item">इस श्रेणी में कोई सूचना उपलब्ध नहीं है।</li>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(n => `
+        <li class="notice-item">
+          <div>
+            <a href="${n.link || '#'}" target="_blank" class="notice-title">
+              📄 ${n.title}
+              ${n.is_new ? '<span class="badge-new">NEW</span>' : ''}
+            </a>
+            <div class="notice-meta">दिनांक: ${n.notice_date || 'हाल ही में'} | श्रेणी: ${n.category.toUpperCase()}</div>
+          </div>
+          <a href="${n.link || '#'}" target="_blank" style="background:#0b3c6d;color:#fff;padding:4px 10px;border-radius:3px;font-size:12px;white-space:nowrap;">देखें / PDF</a>
+        </li>
+      `).join('');
+    }
+
+    function filterTab(category) {
+      showHome();
+      const btns = document.querySelectorAll('.tab-btn');
+      btns.forEach(b => {
+        if (b.getAttribute('onclick').includes(category)) renderNotices(category, b);
+      });
+    }
+
+    function openPage(slug) {
+      const page = siteData.pages.find(p => p.slug === slug);
+      document.getElementById('home-grid').style.display = 'none';
+      document.getElementById('dynamic-page-view').style.display = 'block';
+      document.getElementById('page-view-title').textContent = page ? page.title : slug.toUpperCase();
+      document.getElementById('page-view-content').innerHTML = page ? page.content : '<p>सामग्री उपलब्ध नहीं है।</p>';
+      window.scrollTo({ top: 250, behavior: 'smooth' });
+    }
+
+    function showHome() {
+      document.getElementById('dynamic-page-view').style.display = 'none';
+      document.getElementById('home-grid').style.display = 'grid';
+    }
+
+    function changeFont(dir) {
+      const body = document.body;
+      if (dir === 0) body.style.fontSize = '16px';
+      else if (dir === 1) body.style.fontSize = '18px';
+      else body.style.fontSize = '14px';
+    }
+
+    loadSiteData();
+  </script>
+</body>
+</html>
