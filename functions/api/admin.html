@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel | Website Control</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; }
+    .login-box { max-width: 380px; margin: 100px auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; }
+    .login-box input { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 16px; }
+    .btn { background: #0b3c6d; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn:hover { background: #d9531e; }
+    .btn-danger { background: #dc2626; padding: 5px 10px; font-size: 12px; }
+
+    .topbar { background: #0b3c6d; color: #fff; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; }
+    .container { max-width: 1150px; margin: 25px auto; padding: 0 15px; }
+    .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .nav-tabs button { background: #fff; border: 1px solid #cbd5e1; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+    .nav-tabs button.active { background: #d9531e; color: #fff; border-color: #d9531e; }
+
+    .panel { display: none; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .panel.active { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 12px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; font-size: 14px; }
+    th { background: #f8fafc; }
+  </style>
+</head>
+<body>
+
+  <!-- Login Section -->
+  <div id="login-screen" class="login-box">
+    <h2 style="color:#0b3c6d;">🔐 Admin Panel Login</h2>
+    <p style="font-size:13px;color:#64748b;">पूरी वेबसाइट को नियंत्रित करने के लिए लॉगिन करें</p>
+    <input type="password" id="admin-pass" placeholder="Admin Password दर्ज करें" />
+    <button class="btn" style="width:100%;" onclick="login()">लॉगिन करें</button>
+    <p style="margin-top:15px;"><a href="/" style="color:#0b3c6d;font-size:13px;">← मुख्य वेबसाइट पर वापस जाएं</a></p>
+  </div>
+
+  <!-- Dashboard Section -->
+  <div id="dashboard" style="display:none;">
+    <div class="topbar">
+      <strong>⚙️ Website Admin Control Panel</strong>
+      <div>
+        <a href="/" target="_blank"><button class="btn" style="background:#16a34a;margin-right:8px;">🌐 वेबसाइट देखें</button></a>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="nav-tabs">
+        <button class="active" onclick="switchTab('tab-settings', this)">1. Header, Logo & Footer</button>
+        <button onclick="switchTab('tab-notices', this)">2. Notices, Ads & Results</button>
+        <button onclick="switchTab('tab-official', this)">3. Chairman / Official Card</button>
+        <button onclick="switchTab('tab-banners', this)">4. Slider Banners</button>
+        <button onclick="switchTab('tab-pages', this)">5. Pages Edit (About/Syllabus)</button>
+      </div>
+
+      <!-- TAB 1: SITE SETTINGS -->
+      <div id="tab-settings" class="panel active">
+        <h3>वेबसाइट की मुख्य सेटिंग्स (Site Branding & Ticker)</h3>
+        <div class="form-grid">
+          <div><label>आयोग/वेबसाइट का नाम (हिंदी)</label><input id="s-site_title_hi"></div>
+          <div><label>Website Title (English)</label><input id="s-site_title_en"></div>
+          <div><label>उप-शीर्षक (Subtitle)</label><input id="s-site_subtitle"></div>
+          <div><label>Left Logo URL</label><input id="s-logo_url"></div>
+          <div><label>Right Logo/Seal URL</label><input id="s-right_logo_url"></div>
+          <div><label>हेल्पलाइन नंबर</label><input id="s-helpline"></div>
+          <div><label>आधिकारिक ईमेल</label><input id="s-email"></div>
+          <div><label>कार्यालय का पता</label><input id="s-address"></div>
+          <div><label>Footer Copyright Text</label><input id="s-footer_text"></div>
+          <div><label>नया Admin Password (खाली छोड़ें यदि नहीं बदलना)</label><input type="password" id="s-admin_password" placeholder="New Password"></div>
+        </div>
+        <label>चलती हुई ताज़ा सूचना (Scrolling Flash Ticker Text)</label>
+        <textarea id="s-ticker_text" rows="2"></textarea>
+        <button class="btn" onclick="saveSettings()">💾 सभी सेटिंग्स सेव करें</button>
+      </div>
+
+      <!-- TAB 2: NOTICES / ADS / RESULTS -->
+      <div id="tab-notices" class="panel">
+        <h3>नई सूचना / विज्ञापन / रिजल्ट / एडमिट कार्ड जोड़ें</h3>
+        <div class="form-grid">
+          <div>
+            <label>श्रेणी (Category)</label>
+            <select id="n-category">
+              <option value="notice">विज्ञप्ति (Notice)</option>
+              <option value="advertisement">विज्ञापन (Advertisement)</option>
+              <option value="admit_card">प्रवेश पत्र (Admit Card)</option>
+              <option value="result">चयन परिणाम (Result)</option>
+            </select>
+          </div>
+          <div><label>दिनांक (Date)</label><input id="n-date" placeholder="16-12-2026"></div>
+          <div><label>PDF या पेज लिंक (URL)</label><input id="n-link" placeholder="https://..."></div>
+          <div>
+            <label>NEW बैज दिखाएं?</label>
+            <select id="n-new">
+              <option value="1">हाँ (Blinking NEW)</option>
+              <option value="0">नहीं</option>
+            </select>
+          </div>
+        </div>
+        <label>सूचना का शीर्षक (Notice Title)</label>
+        <input id="n-title" placeholder="यहाँ सूचना का पूरा शीर्षक लिखें...">
+        <button class="btn" onclick="addNotice()">➕ सूचना प्रकाशित करें</button>
+
+        <h4 style="margin-top:25px;">प्रकाशित सूचनाएं</h4>
+        <table>
+          <thead><tr><th>श्रेणी</th><th>शीर्षक</th><th>दिनांक</th><th>Action</th></tr></thead>
+          <tbody id="admin-notice-list"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 3: OFFICIAL PROFILE -->
+      <div id="tab-official" class="panel">
+        <h3>अध्यक्ष / अधिकारी प्रोफाइल कार्ड</h3>
+        <div class="form-grid">
+          <div><label>अधिकारी का नाम</label><input id="s-official_name"></div>
+          <div><label>पद (Designation)</label><input id="s-official_designation"></div>
+          <div><label>फोटो लिंक (Photo URL)</label><input id="s-official_photo"></div>
+        </div>
+        <label>अध्यक्ष संदेश (Message)</label>
+        <textarea id="s-official_message" rows="3"></textarea>
+        <button class="btn" onclick="saveSettings()">💾 प्रोफाइल अपडेट करें</button>
+      </div>
+
+      <!-- TAB 4: BANNERS -->
+      <div id="tab-banners" class="panel">
+        <h3>होमपेज स्लाइडर बैनर जोड़ें</h3>
+        <div class="form-grid">
+          <div><label>Banner Image URL</label><input id="b-url" placeholder="https://..."></div>
+          <div><label>Banner Caption (वैकल्पिक)</label><input id="b-caption" placeholder="बैनर पर दिखने वाला टेक्स्ट"></div>
+        </div>
+        <button class="btn" onclick="addBanner()">➕ बैनर जोड़ें</button>
+        <table>
+          <thead><tr><th>Preview</th><th>Caption</th><th>Action</th></tr></thead>
+          <tbody id="admin-banner-list"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 5: PAGES -->
+      <div id="tab-pages" class="panel">
+        <h3>आंतरिक पेजों की सामग्री संपादित करें (Edit Pages)</h3>
+        <label>पेज चुनें</label>
+        <select id="p-slug" onchange="loadSelectedPage()">
+          <option value="about">आयोग का परिचय (about)</option>
+          <option value="calendar">परीक्षा कैलेंडर (calendar)</option>
+          <option value="syllabus">पाठ्यक्रम (syllabus)</option>
+          <option value="contact">संपर्क करें (contact)</option>
+        </select>
+        <label>पेज का शीर्षक (Page Title)</label>
+        <input id="p-title">
+        <label>पेज की सामग्री (HTML या सामान्य टेक्स्ट लिखें)</label>
+        <textarea id="p-content" rows="8"></textarea>
+        <button class="btn" onclick="savePage()">💾 पेज सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('admin_token') || '';
+    let allData = {};
+
+    if (token) initDashboard();
+
+    async function login() {
+      const password = document.getElementById('admin-pass').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        token = data.token;
+        localStorage.setItem('admin_token', token);
+        initDashboard();
+      } else {
+        alert(data.error || 'गलत पासवर्ड!');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('admin_token');
+      location.reload();
+    }
+
+    async function initDashboard() {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      await fetchAll();
+    }
+
+    async function fetchAll() {
+      const res = await fetch('/api/site-data');
+      allData = await res.json();
+      const s = allData.settings || {};
+
+      // Fill settings inputs
+      ['site_title_hi','site_title_en','site_subtitle','logo_url','right_logo_url','helpline','email','address','footer_text','ticker_text','official_name','official_designation','official_photo','official_message'].forEach(k => {
+        const el = document.getElementById('s-' + k);
+        if (el) el.value = s[k] || '';
+      });
+
+      // Render Notices Table
+      document.getElementById('admin-notice-list').innerHTML = allData.notices.map(n => `
+        <tr>
+          <td>${n.category}</td>
+          <td>${n.title}</td>
+          <td>${n.notice_date}</td>
+          <td><button class="btn btn-danger" onclick="deleteNotice(${n.id})">हटाएं</button></td>
+        </tr>
+      `).join('');
+
+      // Render Banners Table
+      document.getElementById('admin-banner-list').innerHTML = allData.banners.map(b => `
+        <tr>
+          <td><img src="${b.image_url}" style="height:45px;"></td>
+          <td>${b.caption}</td>
+          <td><button class="btn btn-danger" onclick="deleteBanner(${b.id})">हटाएं</button></td>
+        </tr>
+      `).join('');
+
+      loadSelectedPage();
+    }
+
+    async function saveSettings() {
+      const payload = {};
+      ['site_title_hi','site_title_en','site_subtitle','logo_url','right_logo_url','helpline','email','address','footer_text','ticker_text','official_name','official_designation','official_photo','official_message','admin_password'].forEach(k => {
+        const el = document.getElementById('s-' + k);
+        if (el) payload[k] = el.value;
+      });
+
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        if (payload.admin_password) {
+          token = payload.admin_password;
+          localStorage.setItem('admin_token', token);
+        }
+        alert('✅ सेटिंग्स सफलतापूर्वक अपडेट हो गई हैं!');
+        fetchAll();
+      } else alert('❌ त्रुटि हुई!');
+    }
+
+    async function addNotice() {
+      const payload = {
+        category: document.getElementById('n-category').value,
+        notice_date: document.getElementById('n-date').value,
+        link: document.getElementById('n-link').value,
+        is_new: document.getElementById('n-new').value === '1',
+        title: document.getElementById('n-title').value
+      };
+      if (!payload.title) return alert('कृपया शीर्षक लिखें!');
+      const res = await fetch('/api/notices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        document.getElementById('n-title').value = '';
+        alert('✅ सूचना प्रकाशित हो गई!');
+        fetchAll();
+      }
+    }
+
+    async function deleteNotice(id) {
+      if (!confirm('क्या आप इस सूचना को हटाना चाहते हैं?')) return;
+      await fetch('/api/notices/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      fetchAll();
+    }
+
+    async function addBanner() {
+      const image_url = document.getElementById('b-url').value;
+      const caption = document.getElementById('b-caption').value;
+      if (!image_url) return alert('कृपया इमेज URL डालें!');
+      await fetch('/api/banners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ image_url, caption })
+      });
+      document.getElementById('b-url').value = '';
+      document.getElementById('b-caption').value = '';
+      fetchAll();
+    }
+
+    async function deleteBanner(id) {
+      await fetch('/api/banners/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      fetchAll();
+    }
+
+    function loadSelectedPage() {
+      const slug = document.getElementById('p-slug').value;
+      const page = (allData.pages || []).find(p => p.slug === slug);
+      document.getElementById('p-title').value = page ? page.title : '';
+      document.getElementById('p-content').value = page ? page.content : '';
+    }
+
+    async function savePage() {
+      const slug = document.getElementById('p-slug').value;
+      const title = document.getElementById('p-title').value;
+      const content = document.getElementById('p-content').value;
+      await fetch('/api/pages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ slug, title, content })
+      });
+      alert('✅ पेज सेव हो गया!');
+      fetchAll();
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
