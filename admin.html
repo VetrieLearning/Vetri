@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; }
+    .login-box { max-width: 380px; margin: 100px auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; }
+    .login-box input { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 16px; }
+    .btn { background: #0b3c6d; color: #fff; border: none; padding: 9px 16px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+    .btn:hover { background: #d9531e; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; margin: 2px; }
+    .btn-green { background: #16a34a; }
+    .btn-danger { background: #dc2626; }
+
+    .topbar { background: #0b3c6d; color: #fff; padding: 14px 4%; display: flex; justify-content: space-between; align-items: center; }
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 15px; }
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .nav-tabs button { background: #fff; border: 1px solid #cbd5e1; padding: 9px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .nav-tabs button.active { background: #d9531e; color: #fff; border-color: #d9531e; }
+
+    .panel { display: none; background: #fff; padding: 22px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow-x: auto; }
+    .panel.active { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 10px; font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+    th { background: #f8fafc; }
+    .logo-preview-box { border: 2px dashed #94a3b8; padding: 8px; background: #f8fafc; border-radius: 6px; display: inline-block; margin-bottom: 10px; }
+    .logo-preview-box img { max-height: 75px; width: auto; max-width: 280px; object-fit: contain; display: block; }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen" class="login-box">
+    <h2 style="color:#0b3c6d;">🔐 Master Admin Login</h2>
+    <input type="password" id="admin-pass" placeholder="पासवर्ड दर्ज करें (admin123)" />
+    <button class="btn" style="width:100%;" onclick="login()">लॉगिन करें</button>
+    <p style="margin-top:15px;"><a href="/" style="color:#0b3c6d;font-size:13px;">← मुख्य वेबसाइट पर जाएं</a></p>
+  </div>
+
+  <div id="dashboard" style="display:none;">
+    <div class="topbar">
+      <strong>⚙️ Master Admin Control Panel</strong>
+      <div>
+        <a href="/" target="_blank"><button class="btn btn-green">🌐 वेबसाइट देखें</button></a>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="nav-tabs">
+        <button class="active" onclick="switchTab('t-brand', this)">1. Logo व संस्था विवरण</button>
+        <button onclick="switchTab('t-fees', this)">2. श्रेणीवार शुल्क व Payment API</button>
+        <button onclick="switchTab('t-cands', this)">3. अभ्यर्थी, एडमिट कार्ड व रिजल्ट</button>
+        <button onclick="switchTab('t-exam', this)">4. परीक्षा प्रश्न बैंक (CBT)</button>
+        <button onclick="switchTab('t-notices', this)">5. नोटिस बोर्ड व बैनर</button>
+        <button onclick="switchTab('t-pages', this)">6. पेजों का कंटेंट (CMS)</button>
+      </div>
+
+      <!-- TAB 1: BRANDING & FULL LOGO UPLOAD -->
+      <div id="t-brand" class="panel active">
+        <h3>संस्था का नाम, Full Logo (आयताकार प्रीव्यू) व संपर्क विवरण</h3>
+        <div class="form-grid">
+          <div>
+            <label>Full Logo अपलोड करें (बिना कटे आयताकार प्रीव्यू)</label>
+            <input type="file" accept="image/*" onchange="uploadLogoFile(this, 'logo_url', 'prev-left-logo')">
+            <input id="s-logo_url" placeholder="या Logo Image URL पेस्ट करें" oninput="document.getElementById('prev-left-logo').src=this.value">
+            <div class="logo-preview-box"><img id="prev-left-logo" src="" alt="Left Logo Preview"></div>
+          </div>
+          <div>
+            <label>Right Seal / Logo अपलोड करें</label>
+            <input type="file" accept="image/*" onchange="uploadLogoFile(this, 'right_logo_url', 'prev-right-logo')">
+            <input id="s-right_logo_url" placeholder="या Right Logo URL पेस्ट करें" oninput="document.getElementById('prev-right-logo').src=this.value">
+            <div class="logo-preview-box"><img id="prev-right-logo" src="" alt="Right Logo Preview"></div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div><label>संस्था का नाम (हिंदी)</label><input id="s-site_title_hi"></div>
+          <div><label>Organization Name (English)</label><input id="s-site_title_en"></div>
+          <div><label>उप-शीर्षक (Subtitle)</label><input id="s-site_subtitle"></div>
+          <div><label>हेल्पलाइन नंबर</label><input id="s-helpline"></div>
+          <div><label>ईमेल</label><input id="s-email"></div>
+          <div><label>कार्यालय का पता</label><input id="s-address"></div>
+          <div><label>अध्यक्ष का नाम</label><input id="s-official_name"></div>
+          <div><label>अध्यक्ष का पद</label><input id="s-official_designation"></div>
+          <div><label>अध्यक्ष फोटो URL</label><input id="s-official_photo"></div>
+          <div><label>Footer Copyright Text</label><input id="s-footer_text"></div>
+          <div><label>नया Admin Password (खाली छोड़ें यदि नहीं बदलना)</label><input type="password" id="s-admin_password"></div>
+        </div>
+        <label>अध्यक्ष संदेश</label><input id="s-official_message">
+        <label>चलती हुई ताज़ा सूचना (Flash Ticker)</label><textarea id="s-ticker_text" rows="2"></textarea>
+        <button class="btn" onclick="saveSettings()">💾 सभी सेटिंग्स सेव करें</button>
+      </div>
+
+      <!-- TAB 2: FEES & PAYMENT GATEWAYS -->
+      <div id="t-fees" class="panel">
+        <h3>श्रेणीवार आवेदन शुल्क (UR, EWS, OBC, SC, ST) व रजिस्ट्रेशन क्रम</h3>
+        <div class="form-grid">
+          <div><label>रजिस्ट्रेशन प्रीफिक्स (जैसे UP2026)</label><input id="s-reg_prefix"></div>
+          <div><label>शुरुआती नंबर (जैसे 110 -> UP202600110)</label><input type="number" id="s-reg_start"></div>
+          <div><label>UR (सामान्य) शुल्क (₹)</label><input type="number" id="s-fee_UR"></div>
+          <div><label>EWS शुल्क (₹)</label><input type="number" id="s-fee_EWS"></div>
+          <div><label>OBC शुल्क (₹)</label><input type="number" id="s-fee_OBC"></div>
+          <div><label>SC शुल्क (₹)</label><input type="number" id="s-fee_SC"></div>
+          <div><label>ST शुल्क (₹)</label><input type="number" id="s-fee_ST"></div>
+        </div>
+        <hr style="margin:15px 0;">
+        <h3>Payment Gateway API Keys</h3>
+        <div class="form-grid">
+          <div><label>PayU Money Merchant Key</label><input id="s-payu_key"></div>
+          <div><label>PayU Money Merchant Salt (SHA-512)</label><input id="s-payu_salt"></div>
+          <div><label>Razorpay Key ID (rzp_live_...)</label><input id="s-razorpay_key_id"></div>
+          <div><label>Razorpay Key Secret</label><input id="s-razorpay_key_secret"></div>
+        </div>
+        <button class="btn" onclick="saveSettings()">💾 शुल्क व API Keys सेव करें</button>
+      </div>
+
+      <!-- TAB 3: CANDIDATES, ADMIT CARD & EXAM CONTROL -->
+      <div id="t-cands" class="panel">
+        <h3>पंजीकृत अभ्यर्थी (शुल्क, एडमिट कार्ड, टेस्ट Allow ON/OFF व रिजल्ट कंट्रोल)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Reg No</th>
+              <th>नाम / पिता / श्रेणी</th>
+              <th>DOB / मोबाइल</th>
+              <th>शुल्क व भुगतान</th>
+              <th>एडमिट कार्ड</th>
+              <th>CBT टेस्ट Allow</th>
+              <th>स्कोर व रिजल्ट</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="cand-list"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 4: CBT QUESTION BANK -->
+      <div id="t-exam" class="panel">
+        <h3>CBT परीक्षा सेटिंग्स व प्रश्न बैंक</h3>
+        <div class="form-grid">
+          <div><label>परीक्षा का नाम</label><input id="s-exam_title"></div>
+          <div><label>परीक्षा समय (मिनट में)</label><input type="number" id="s-exam_duration_min"></div>
+          <div><label>परीक्षा तिथि</label><input id="s-exam_date"></div>
+          <div><label>परीक्षा केंद्र विवरण</label><input id="s-exam_center"></div>
+        </div>
+        <button class="btn" onclick="saveSettings()">💾 परीक्षा सेटिंग्स सेव करें</button>
+        <hr style="margin:15px 0;">
+        <h4>नया प्रश्न जोड़ें</h4>
+        <label>प्रश्न (Question)</label><textarea id="q-text" rows="2"></textarea>
+        <div class="form-grid">
+          <div><label>विकल्प A</label><input id="q-a"></div>
+          <div><label>विकल्प B</label><input id="q-b"></div>
+          <div><label>विकल्प C</label><input id="q-c"></div>
+          <div><label>विकल्प D</label><input id="q-d"></div>
+          <div>
+            <label>सही उत्तर</label>
+            <select id="q-ans"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+          </div>
+          <div><label>सही अंक (Marks)</label><input type="number" id="q-marks" value="2"></div>
+          <div><label>निगेटिव मार्किंग</label><input type="number" step="0.25" id="q-neg" value="0.5"></div>
+        </div>
+        <button class="btn" onclick="addQuestion()">➕ प्रश्न जोड़ें</button>
+        <table>
+          <thead><tr><th>#</th><th>प्रश्न</th><th>सही उत्तर</th><th>अंक</th><th>Action</th></tr></thead>
+          <tbody id="q-list"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 5: NOTICES & BANNERS -->
+      <div id="t-notices" class="panel">
+        <h3>नोटिस बोर्ड व स्लाइडर बैनर</h3>
+        <div class="form-grid">
+          <div>
+            <label>श्रेणी</label>
+            <select id="n-category">
+              <option value="notice">विज्ञप्ति (Notice)</option>
+              <option value="advertisement">विज्ञापन (Advertisement)</option>
+              <option value="admit_card">प्रवेश पत्र (Admit Card)</option>
+              <option value="result">परिणाम (Result)</option>
+            </select>
+          </div>
+          <div><label>दिनांक</label><input id="n-date" placeholder="16-12-2026"></div>
+          <div><label>लिंक (जैसे /apply.html या PDF URL)</label><input id="n-link" value="/apply.html"></div>
+          <div><label>NEW बैज</label><select id="n-new"><option value="1">हाँ</option><option value="0">नहीं</option></select></div>
+        </div>
+        <label>शीर्षक</label><input id="n-title">
+        <button class="btn" onclick="addNotice()">➕ नोटिस जोड़ें</button>
+        <table>
+          <thead><tr><th>श्रेणी</th><th>शीर्षक</th><th>Action</th></tr></thead>
+          <tbody id="notice-list"></tbody>
+        </table>
+        <hr style="margin:20px 0;">
+        <h4>स्लाइडर बैनर</h4>
+        <div class="form-grid">
+          <div><label>Banner Image URL</label><input id="b-url"></div>
+          <div><label>Caption</label><input id="b-caption"></div>
+        </div>
+        <button class="btn" onclick="addBanner()">➕ बैनर जोड़ें</button>
+        <table>
+          <thead><tr><th>Preview</th><th>Caption</th><th>Action</th></tr></thead>
+          <tbody id="banner-list"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 6: CMS PAGES -->
+      <div id="t-pages" class="panel">
+        <h3>वेबसाइट पेजों की सामग्री संपादित करें</h3>
+        <select id="p-slug" onchange="loadSelectedPage()">
+          <option value="about">आयोग का परिचय (about)</option>
+          <option value="calendar">परीक्षा कैलेंडर (calendar)</option>
+          <option value="syllabus">पाठ्यक्रम (syllabus)</option>
+          <option value="contact">संपर्क करें (contact)</option>
+        </select>
+        <label>शीर्षक</label><input id="p-title">
+        <label>सामग्री (HTML / Text)</label><textarea id="p-content" rows="7"></textarea>
+        <button class="btn" onclick="savePage()">💾 पेज सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('admin_token') || '';
+    let data = {};
+
+    if (token) init();
+
+    async function login() {
+      const password = document.getElementById('admin-pass').value;
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      const d = await res.json();
+      if (d.success) { token = d.token; localStorage.setItem('admin_token', token); init(); }
+      else alert(d.error || 'गलत पासवर्ड!');
+    }
+
+    function logout() { localStorage.removeItem('admin_token'); location.reload(); }
+
+    async function init() {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      await loadAll();
+    }
+
+    function uploadLogoFile(input, settingKey, previewId) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxH = 140;
+          const scale = img.height > maxH ? maxH / img.height : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/png');
+          document.getElementById('s-' + settingKey).value = dataUrl;
+          document.getElementById(previewId).src = dataUrl;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function loadAll() {
+      const res = await fetch('/api/admin/full-data', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (!res.ok) return logout();
+      data = await res.json();
+      const s = data.settings || {};
+
+      Object.keys(s).forEach(k => {
+        const el = document.getElementById('s-' + k);
+        if (el && k !== 'admin_password') el.value = s[k];
+      });
+      if (s.logo_url) document.getElementById('prev-left-logo').src = s.logo_url;
+      if (s.right_logo_url) document.getElementById('prev-right-logo').src = s.right_logo_url;
+
+      document.getElementById('cand-list').innerHTML = data.candidates.map(c => `
+        <tr>
+          <td><strong>${c.reg_no}</strong><br><small>${c.post_name || ''}</small></td>
+          <td>${c.full_name}<br><small>पिता: ${c.father_name} | <b>${c.category}</b></small></td>
+          <td>${c.dob}<br><small>${c.mobile}</small></td>
+          <td>₹${c.fee_amount} — <b>${c.payment_status}</b><br>
+            <button class="btn btn-sm ${c.payment_status==='PAID'?'btn-danger':'btn-green'}" onclick="updCand(${c.id},'payment_status','${c.payment_status==='PAID'?'PENDING':'PAID'}')">
+              ${c.payment_status==='PAID'?'Mark Unpaid':'Mark PAID'}
+            </button>
+          </td>
+          <td>
+            <button class="btn btn-sm ${c.admit_card_issued?'btn-green':'btn-danger'}" onclick="updCand(${c.id},'admit_card_issued',${c.admit_card_issued?0:1})">
+              ${c.admit_card_issued?'✅ Issued':'❌ Hold'}
+            </button>
+          </td>
+          <td>
+            <button class="btn btn-sm ${c.exam_allowed?'btn-green':'btn-danger'}" onclick="updCand(${c.id},'exam_allowed',${c.exam_allowed?0:1})">
+              ${c.exam_allowed?'ON (Allowed)':'OFF (Blocked)'}
+            </button>
+          </td>
+          <td>
+            Status: <b>${c.exam_status}</b> | Score: <b>${c.exam_score}</b><br>
+            <button class="btn btn-sm ${c.result_published?'btn-green':''}" onclick="updCand(${c.id},'result_published',${c.result_published?0:1})">
+              ${c.result_published?'📢 Result Published':'Publish Result'}
+            </button>
+          </td>
+          <td><button class="btn btn-sm btn-danger" onclick="delCand(${c.id})">हटाएं</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('q-list').innerHTML = data.questions.map((q, i) => `
+        <tr><td>${i+1}</td><td>${q.question_text}</td><td><b>${q.correct_opt}</b></td><td>+${q.marks} / -${q.negative_marks}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="delQ(${q.id})">हटाएं</button></td></tr>
+      `).join('');
+
+      document.getElementById('notice-list').innerHTML = data.notices.map(n => `
+        <tr><td>${n.category}</td><td>${n.title}</td><td><button class="btn btn-sm btn-danger" onclick="delNotice(${n.id})">हटाएं</button></td></tr>
+      `).join('');
+
+      document.getElementById('banner-list').innerHTML = data.banners.map(b => `
+        <tr><td><img src="${b.image_url}" style="height:40px;"></td><td>${b.caption}</td><td><button class="btn btn-sm btn-danger" onclick="delBanner(${b.id})">हटाएं</button></td></tr>
+      `).join('');
+
+      loadSelectedPage();
+    }
+
+    async function saveSettings() {
+      const payload = {};
+      document.querySelectorAll('[id^="s-"]').forEach(el => { payload[el.id.replace('s-', '')] = el.value; });
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        if (payload.admin_password) { token = payload.admin_password; localStorage.setItem('admin_token', token); }
+        alert('✅ सभी सेटिंग्स सेव हो गईं!');
+        loadAll();
+      }
+    }
+
+    async function updCand(id, field, value) {
+      await fetch('/api/admin/candidate/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ id, field, value })
+      });
+      loadAll();
+    }
+
+    async function delCand(id) {
+      if (!confirm('क्या इस अभ्यर्थी का रिकॉर्ड हटाना है?')) return;
+      await fetch('/api/admin/candidate/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      loadAll();
+    }
+
+    async function addQuestion() {
+      const payload = {
+        question_text: document.getElementById('q-text').value,
+        opt_a: document.getElementById('q-a').value,
+        opt_b: document.getElementById('q-b').value,
+        opt_c: document.getElementById('q-c').value,
+        opt_d: document.getElementById('q-d').value,
+        correct_opt: document.getElementById('q-ans').value,
+        marks: document.getElementById('q-marks').value,
+        negative_marks: document.getElementById('q-neg').value
+      };
+      if (!payload.question_text) return alert('प्रश्न लिखें!');
+      await fetch('/api/admin/questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      document.getElementById('q-text').value = '';
+      loadAll();
+    }
+
+    async function delQ(id) {
+      await fetch('/api/admin/questions/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      loadAll();
+    }
+
+    async function addNotice() {
+      await fetch('/api/notices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({
+          category: document.getElementById('n-category').value,
+          notice_date: document.getElementById('n-date').value,
+          link: document.getElementById('n-link').value,
+          is_new: document.getElementById('n-new').value === '1',
+          title: document.getElementById('n-title').value
+        })
+      });
+      document.getElementById('n-title').value = '';
+      loadAll();
+    }
+
+    async function delNotice(id) {
+      await fetch('/api/notices/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      loadAll();
+    }
+
+    async function addBanner() {
+      await fetch('/api/banners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ image_url: document.getElementById('b-url').value, caption: document.getElementById('b-caption').value })
+      });
+      loadAll();
+    }
+
+    async function delBanner(id) {
+      await fetch('/api/banners/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      loadAll();
+    }
+
+    function loadSelectedPage() {
+      const slug = document.getElementById('p-slug').value;
+      const p = (data.pages || []).find(x => x.slug === slug);
+      document.getElementById('p-title').value = p ? p.title : '';
+      document.getElementById('p-content').value = p ? p.content : '';
+    }
+
+    async function savePage() {
+      await fetch('/api/pages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ slug: document.getElementById('p-slug').value, title: document.getElementById('p-title').value, content: document.getElementById('p-content').value })
+      });
+      alert('✅ पेज सेव हो गया!');
+      loadAll();
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
