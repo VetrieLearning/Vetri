@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>कैंडिडेट डैशबोर्ड | Candidate Login</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #1e293b; }
+    .header { background: #0b3c6d; color: #fff; padding: 14px 5%; border-bottom: 4px solid #d9531e; display: flex; justify-content: space-between; }
+    .login-card { max-width: 420px; margin: 70px auto; background: #fff; padding: 28px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.1); }
+    .dash-card { max-width: 920px; margin: 25px auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 14px; font-size: 14px; }
+    .btn { background: #0b3c6d; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .btn-payu { background: #16a34a; }
+    .btn-rzp { background: #2563eb; }
+    .btn-exam { background: #d9531e; font-size: 15px; }
+    .info-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    .info-table td, .info-table th { border: 1px solid #cbd5e1; padding: 9px; font-size: 14px; }
+    .admit-box { border: 2px solid #0b3c6d; padding: 20px; margin-top: 20px; background: #fff; }
+    @media print {
+      body * { visibility: hidden; }
+      #admit-print-area, #admit-print-area * { visibility: visible; }
+      #admit-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <strong>🎓 Candidate Portal (अभ्यर्थी डैशबोर्ड)</strong>
+    <a href="/" style="color:#fff;">🏠 मुख्य पृष्ठ</a>
+  </div>
+
+  <!-- LOGIN BOX -->
+  <div class="login-card" id="login-box">
+    <h2 style="color:#0b3c6d;margin-top:0;">अभ्यर्थी लॉगिन</h2>
+    <label>रजिस्ट्रेशन नंबर (Registration No.)</label>
+    <input id="reg_no" placeholder="जैसे: UP202600110" />
+    <label>जन्मतिथि (Date of Birth)</label>
+    <input type="date" id="dob" />
+    <button class="btn" style="width:100%;" onclick="candLogin()">लॉगिन करें</button>
+    <p style="text-align:center;margin-top:15px;font-size:13px;">नया आवेदन करने के लिए <a href="/apply.html" style="color:#d9531e;font-weight:bold;">यहाँ क्लिक करें</a></p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="dash-card" id="dash-box" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2 style="margin:0;color:#0b3c6d;">स्वागत है, <span id="d-name"></span></h2>
+      <button class="btn" style="background:#dc2626;" onclick="location.href='/login.html'">Logout</button>
+    </div>
+
+    <table class="info-table">
+      <tr><th>रजिस्ट्रेशन नंबर</th><td id="d-reg"></td><th>आवेदित पद</th><td id="d-post"></td></tr>
+      <tr><th>पिता का नाम</th><td id="d-father"></td><th>श्रेणी (Category)</th><td id="d-cat"></td></tr>
+      <tr><th>आवेदन शुल्क</th><td id="d-fee"></td><th>भुगतान स्थिति</th><td id="d-pay"></td></tr>
+    </table>
+
+    <!-- PAYMENT SECTION -->
+    <div id="pay-section" style="margin-top:20px;padding:18px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;display:none;">
+      <h3 style="margin-top:0;color:#92400e;">💳 ऑनलाइन आवेदन शुल्क जमा करें (<span id="pay-amt"></span>)</h3>
+      <p style="font-size:13.5px;">शुल्क जमा होते ही आपका एडमिट कार्ड स्वतः जारी हो जाएगा।</p>
+      <button class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
+      <button class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
+    </div>
+
+    <!-- EXAM & RESULT SECTION -->
+    <div style="margin-top:20px;padding:18px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;">
+      <h3 style="margin-top:0;color:#0b3c6d;">🖥️ ऑनलाइन परीक्षा (AI Proctored CBT) एवं परिणाम</h3>
+      <div id="exam-action-area"></div>
+    </div>
+
+    <!-- ADMIT CARD SECTION -->
+    <div id="admit-section" style="display:none;">
+      <div style="margin-top:20px;text-align:right;">
+        <button class="btn" onclick="window.print()">🖨️ एडमिट कार्ड प्रिंट / PDF डाउनलोड करें</button>
+      </div>
+      <div class="admit-box" id="admit-print-area">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0b3c6d;padding-bottom:10px;">
+          <img id="ac-logo" src="" style="height:60px;">
+          <div style="text-align:center;">
+            <h2 id="ac-org" style="margin:0;color:#0b3c6d;font-size:20px;"></h2>
+            <p style="margin:4px 0 0;font-weight:bold;color:#d9531e;">ई-प्रवेश पत्र (E-ADMIT CARD)</p>
+          </div>
+          <div style="width:60px;"></div>
+        </div>
+        <table class="info-table">
+          <tr>
+            <th>रजिस्ट्रेशन नंबर:</th><td><strong id="ac-reg"></strong></td>
+            <td rowspan="5" style="width:140px;text-align:center;">
+              <img id="ac-photo" style="width:110px;height:130px;object-fit:cover;border:1px solid #000;"><br>
+              <img id="ac-sign" style="width:110px;height:38px;object-fit:contain;border:1px solid #000;margin-top:4px;">
+            </td>
+          </tr>
+          <tr><th>अभ्यर्थी का नाम:</th><td id="ac-name"></td></tr>
+          <tr><th>पिता का नाम:</th><td id="ac-father"></td></tr>
+          <tr><th>जन्मतिथि / श्रेणी:</th><td id="ac-dob-cat"></td></tr>
+          <tr><th>आवेदित पद:</th><td id="ac-post"></td></tr>
+          <tr><th>परीक्षा तिथि:</th><td colspan="2" id="ac-date"></td></tr>
+          <tr><th>परीक्षा केंद्र:</th><td colspan="2" id="ac-center"></td></tr>
+        </table>
+        <p style="font-size:12px;margin-top:10px;"><strong>महत्वपूर्ण निर्देश:</strong> परीक्षा प्रारंभ होने से 15 मिनट पूर्व अपने लैपटॉप/मोबाइल का कैमरा और माइक्रोफोन जांच लें।</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden PayU Form -->
+  <form id="payu-form" action="https://secure.payu.in/_payment" method="post" style="display:none;">
+    <input name="key" id="pu-key"><input name="txnid" id="pu-txnid"><input name="amount" id="pu-amount">
+    <input name="productinfo" id="pu-prod"><input name="firstname" id="pu-fname"><input name="email" id="pu-email">
+    <input name="phone" id="pu-phone"><input name="udf1" id="pu-udf1"><input name="surl" id="pu-surl">
+    <input name="furl" id="pu-furl"><input name="hash" id="pu-hash">
+  </form>
+
+  <script>
+    let currentCand = null, siteSettings = {};
+    const params = new URLSearchParams(location.search);
+    if (params.get('reg')) document.getElementById('reg_no').value = params.get('reg');
+
+    async function candLogin() {
+      const reg_no = document.getElementById('reg_no').value;
+      const dob = document.getElementById('dob').value;
+      const res = await fetch('/api/candidate/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no, dob })
+      });
+      const d = await res.json();
+      if (!d.success) return alert(d.error);
+
+      currentCand = d.candidate;
+      siteSettings = d.settings || {};
+      document.getElementById('login-box').style.display = 'none';
+      document.getElementById('dash-box').style.display = 'block';
+
+      document.getElementById('d-name').textContent = currentCand.full_name;
+      document.getElementById('d-reg').textContent = currentCand.reg_no;
+      document.getElementById('d-post').textContent = currentCand.post_name;
+      document.getElementById('d-father').textContent = currentCand.father_name;
+      document.getElementById('d-cat').textContent = currentCand.category;
+      document.getElementById('d-fee').textContent = '₹' + currentCand.fee_amount;
+      document.getElementById('d-pay').innerHTML = currentCand.payment_status === 'PAID'
+        ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID (' + (currentCand.payment_gateway || 'Verified') + ')</span>'
+        : '<span style="color:#dc2626;font-weight:bold;">❌ PENDING</span>';
+
+      if (currentCand.payment_status !== 'PAID') {
+        document.getElementById('pay-section').style.display = 'block';
+        document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
+      }
+
+      if (currentCand.admit_card_issued) {
+        document.getElementById('admit-section').style.display = 'block';
+        document.getElementById('ac-logo').src = siteSettings.logo_url || '';
+        document.getElementById('ac-org').textContent = siteSettings.site_title_hi || '';
+        document.getElementById('ac-reg').textContent = currentCand.reg_no;
+        document.getElementById('ac-name').textContent = currentCand.full_name;
+        document.getElementById('ac-father').textContent = currentCand.father_name;
+        document.getElementById('ac-dob-cat').textContent = `${currentCand.dob} / ${currentCand.category}`;
+        document.getElementById('ac-post').textContent = currentCand.post_name;
+        document.getElementById('ac-date').textContent = siteSettings.exam_date || '15-04-2027';
+        document.getElementById('ac-center').textContent = siteSettings.exam_center || 'Online Proctored CBT';
+        document.getElementById('ac-photo').src = currentCand.photo_url;
+        document.getElementById('ac-sign').src = currentCand.sign_url;
+      }
+
+      const examArea = document.getElementById('exam-action-area');
+      if (currentCand.result_published) {
+        examArea.innerHTML = `<p style="font-size:16px;color:#16a34a;font-weight:bold;">🏆 आपका परीक्षा परिणाम घोषित हो चुका है! प्राप्तांक (Score): ${currentCand.exam_score}</p>`;
+      } else if (currentCand.exam_status === 'COMPLETED' || currentCand.exam_status === 'LOCKED') {
+        examArea.innerHTML = `<p style="color:#0b3c6d;font-weight:bold;">आपकी परीक्षा स्थिति: ${currentCand.exam_status} (परिणाम शीघ्र प्रकाशित होगा)</p>`;
+      } else if (currentCand.payment_status === 'PAID' && currentCand.exam_allowed) {
+        examArea.innerHTML = `<a href="/exam.html?reg=${encodeURIComponent(currentCand.reg_no)}&dob=${encodeURIComponent(currentCand.dob)}"><button class="btn btn-exam">🚀 ऑनलाइन परीक्षा शुरू करें (Start CBT Exam)</button></a>`;
+      } else {
+        examArea.innerHTML = `<p style="color:#64748b;">परीक्षा लिंक सक्रिय होने के लिए शुल्क भुगतान (PAID) व Admin अनुमति आवश्यक है।</p>`;
+      }
+    }
+
+    async function payWithPayU() {
+      const res = await fetch('/api/payu/init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no: currentCand.reg_no })
+      });
+      const d = await res.json();
+      if (d.error) return alert(d.error);
+      document.getElementById('pu-key').value = d.key;
+      document.getElementById('pu-txnid').value = d.txnid;
+      document.getElementById('pu-amount').value = d.amount;
+      document.getElementById('pu-prod').value = d.productinfo;
+      document.getElementById('pu-fname').value = d.firstname;
+      document.getElementById('pu-email').value = d.email;
+      document.getElementById('pu-phone').value = d.phone;
+      document.getElementById('pu-udf1').value = d.udf1;
+      document.getElementById('pu-surl').value = d.surl;
+      document.getElementById('pu-furl').value = d.furl;
+      document.getElementById('pu-hash').value = d.hash;
+      document.getElementById('payu-form').submit();
+    }
+
+    async function payWithRazorpay() {
+      const res = await fetch('/api/razorpay/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no: currentCand.reg_no })
+      });
+      const d = await res.json();
+      if (d.error) return alert(d.error);
+
+      const rzp = new Razorpay({
+        key: d.key_id,
+        amount: d.amount,
+        currency: 'INR',
+        name: siteSettings.site_title_hi || 'Application Fee',
+        order_id: d.order_id,
+        handler: async function (response) {
+          const vRes = await fetch('/api/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reg_no: currentCand.reg_no, ...response })
+          });
+          const vData = await vRes.json();
+          if (vData.success) { alert('✅ भुगतान सफल! एडमिट कार्ड जारी कर दिया गया है।'); candLogin(); }
+          else alert('❌ Signature Verification Failed');
+        }
+      });
+      rzp.open();
+    }
+  </script>
+</body>
+</html>
