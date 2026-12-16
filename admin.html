@@ -40,10 +40,10 @@
 
     .toggle-bar {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
-      background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 16px;
+      background: #eff6ff; border: 2px solid #3b82f6; padding: 15px; border-radius: 8px; margin-bottom: 18px;
     }
-    .toggle-card { background: #fff; border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 6px; }
-    .toggle-card select { margin-bottom: 0; font-weight: 700; }
+    .toggle-card { background: #fff; border: 1px solid #cbd5e1; padding: 10px 12px; border-radius: 6px; }
+    .toggle-card select { margin-bottom: 0; font-weight: 700; cursor: pointer; }
 
     .cand-toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
@@ -60,7 +60,7 @@
 
   <div id="login-screen" class="login-box">
     <h2 style="color:#0b3c6d;">🔐 Master Admin Login</h2>
-    <input type="password" id="admin-pass" placeholder="पासवर्ड दर्ज करें (admin123)" />
+    <input type="password" id="admin-pass" placeholder="पासवर्ड दर्ज करें (admin123)" onkeydown="if(event.key==='Enter') login()" />
     <button class="btn" style="width:100%;" onclick="login()">लॉगिन करें</button>
     <p style="margin-top:15px;"><a href="/" style="color:#0b3c6d;font-size:13px;">← मुख्य वेबसाइट पर जाएं</a></p>
   </div>
@@ -138,34 +138,34 @@
         </div>
 
         <hr style="margin:18px 0;">
-        <h3>🎛️ Payment Options ON / OFF कंट्रोल (छात्र को कौन-सा विकल्प दिखे)</h3>
+        <h3>🎛️ Payment Gateway व Manual Payment ON / OFF कंट्रोल</h3>
         <div class="toggle-bar">
-          <div class="toggle-card">
-            <label>🏦 Direct Bank Account</label>
-            <select id="s-enable_bank" onchange="styleToggleSelect(this)">
-              <option value="ON">🟢 ON (दिखाएं)</option>
-              <option value="OFF">🔴 OFF (बंद करें)</option>
-            </select>
-          </div>
-          <div class="toggle-card">
-            <label>📱 QR Code / UPI</label>
-            <select id="s-enable_qr" onchange="styleToggleSelect(this)">
-              <option value="ON">🟢 ON (दिखाएं)</option>
-              <option value="OFF">🔴 OFF (बंद करें)</option>
-            </select>
-          </div>
           <div class="toggle-card">
             <label>💳 PayU Money Gateway</label>
             <select id="s-enable_payu" onchange="styleToggleSelect(this)">
-              <option value="ON">🟢 ON (दिखाएं)</option>
-              <option value="OFF">🔴 OFF (बंद करें)</option>
+              <option value="ON">🟢 ON (चालू)</option>
+              <option value="OFF">🔴 OFF (बंद)</option>
             </select>
           </div>
           <div class="toggle-card">
             <label>💠 Razorpay Gateway</label>
             <select id="s-enable_razorpay" onchange="styleToggleSelect(this)">
-              <option value="ON">🟢 ON (दिखाएं)</option>
-              <option value="OFF">🔴 OFF (बंद करें)</option>
+              <option value="ON">🟢 ON (चालू)</option>
+              <option value="OFF">🔴 OFF (बंद)</option>
+            </select>
+          </div>
+          <div class="toggle-card">
+            <label>🏦 Direct Bank Account</label>
+            <select id="s-enable_bank" onchange="styleToggleSelect(this)">
+              <option value="ON">🟢 ON (चालू)</option>
+              <option value="OFF">🔴 OFF (बंद)</option>
+            </select>
+          </div>
+          <div class="toggle-card">
+            <label>📱 QR Code / UPI</label>
+            <select id="s-enable_qr" onchange="styleToggleSelect(this)">
+              <option value="ON">🟢 ON (चालू)</option>
+              <option value="OFF">🔴 OFF (बंद)</option>
             </select>
           </div>
         </div>
@@ -173,11 +173,11 @@
         <hr style="margin:18px 0;">
         <h3>🏦 Direct Bank Account व QR Code भुगतान विवरण</h3>
         <div class="form-grid">
-          <div><label>Account Holder Name (खाताधारक का नाम)</label><input id="s-bank_holder_name" placeholder="जैसे: VETRI E-LEARNING"></div>
+          <div><label>Account Holder Name (खाताधारक का नाम)</label><input id="s-bank_holder_name" placeholder="जैसे: Verti e-Learning"></div>
           <div><label>Bank Name (बैंक का नाम)</label><input id="s-bank_name" placeholder="जैसे: INDIAN BANK"></div>
           <div><label>Account Number (खाता संख्या)</label><input id="s-bank_account_no" placeholder="बैंक अकाउंट नंबर दर्ज करें"></div>
           <div><label>IFSC Code</label><input id="s-bank_ifsc" placeholder="जैसे: IDIB000K609" oninput="this.value=this.value.toUpperCase()"></div>
-          <div><label>UPI ID (वैकल्पिक)</label><input id="s-upi_id" placeholder="जैसे: vetri@upi"></div>
+          <div><label>UPI ID (वैकल्पिक)</label><input id="s-upi_id" placeholder="जैसे: 9520063490@ptsbi"></div>
         </div>
 
         <div style="margin-top:8px;">
@@ -333,24 +333,50 @@
   </div>
 
   <script>
-    let token = localStorage.getItem('admin_token') || '';
+    localStorage.removeItem('admin_token');
+    let token = sessionStorage.getItem('admin_token') || '';
     let data = { candidates: [], questions: [], notices: [], banners: [], pages: [], settings: {} };
+    let idleTimer = null;
 
     if (token) init();
 
+    function resetIdleTimer() {
+      if (!token) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        alert('सुरक्षा कारणों से 15 मिनट निष्क्रिय रहने के कारण Admin Panel लॉगआउट हो गया है।');
+        logout();
+      }, 15 * 60 * 1000);
+    }
+    ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
+      document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
     async function login() {
       const password = document.getElementById('admin-pass').value;
+      if (!password) return alert('कृपया पासवर्ड दर्ज करें!');
       const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
       const d = await res.json();
-      if (d.success) { token = d.token; localStorage.setItem('admin_token', token); init(); }
-      else alert(d.error || 'गलत पासवर्ड!');
+      if (d.success) {
+        token = d.token;
+        sessionStorage.setItem('admin_token', token);
+        init();
+      } else {
+        alert(d.error || 'गलत पासवर्ड!');
+      }
     }
 
-    function logout() { localStorage.removeItem('admin_token'); location.reload(); }
+    function logout() {
+      sessionStorage.removeItem('admin_token');
+      localStorage.removeItem('admin_token');
+      token = '';
+      location.reload();
+    }
 
     async function init() {
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('dashboard').style.display = 'block';
+      resetIdleTimer();
       await loadAll();
     }
 
@@ -599,7 +625,7 @@
       });
       if (res.ok) {
         localStorage.removeItem('vetri_site_cache');
-        if (payload.admin_password) { token = payload.admin_password; localStorage.setItem('admin_token', token); }
+        if (payload.admin_password) { token = payload.admin_password; sessionStorage.setItem('admin_token', token); }
         alert('✅ सभी सेटिंग्स सेव हो गईं!');
         loadAll();
       }
