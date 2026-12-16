@@ -36,8 +36,8 @@
     .logo-preview-box { border: 2px dashed #94a3b8; padding: 8px; background: #f8fafc; border-radius: 6px; display: inline-block; margin-bottom: 10px; }
     .logo-preview-box img { max-height: 75px; width: auto; max-width: 280px; object-fit: contain; display: block; }
     .official-preview-box img { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; border: 2px solid #0b3c6d; }
+    .qr-preview-box img { width: 135px; height: 135px; object-fit: contain; display: block; }
 
-    /* Search & Import/Export Toolbar */
     .cand-toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
       background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 6px; margin-bottom: 12px;
@@ -117,7 +117,7 @@
         <button class="btn" onclick="saveSettings()">💾 सभी सेटिंग्स सेव करें</button>
       </div>
 
-      <!-- TAB 2: FEES & PAYMENT GATEWAYS -->
+      <!-- TAB 2: FEES, DIRECT BANK ACCOUNT, QR CODE & PAYMENT GATEWAYS -->
       <div id="t-fees" class="panel">
         <h3>श्रेणीवार आवेदन शुल्क (UR, EWS, OBC, SC, ST) व रजिस्ट्रेशन क्रम</h3>
         <div class="form-grid">
@@ -129,22 +129,47 @@
           <div><label>SC शुल्क (₹)</label><input type="number" id="s-fee_SC"></div>
           <div><label>ST शुल्क (₹)</label><input type="number" id="s-fee_ST"></div>
         </div>
-        <hr style="margin:15px 0;">
-        <h3>Payment Gateway API Keys</h3>
+
+        <hr style="margin:18px 0;">
+        <h3>🏦 Direct Bank Account व QR Code भुगतान विवरण</h3>
+        <div class="form-grid">
+          <div><label>Account Holder Name (खाताधारक का नाम)</label><input id="s-bank_holder_name" placeholder="जैसे: VETRI E-LEARNING"></div>
+          <div><label>Bank Name (बैंक का नाम)</label><input id="s-bank_name" placeholder="जैसे: State Bank of India"></div>
+          <div><label>Account Number (खाता संख्या)</label><input id="s-bank_account_no" placeholder="बैंक अकाउंट नंबर दर्ज करें"></div>
+          <div><label>IFSC Code</label><input id="s-bank_ifsc" placeholder="जैसे: SBIN0001234" oninput="this.value=this.value.toUpperCase()"></div>
+          <div><label>UPI ID (वैकल्पिक)</label><input id="s-upi_id" placeholder="जैसे: vetri@upi"></div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label>📱 Payment QR Code अपलोड करें (Choose File या Image URL पेस्ट करें)</label>
+          <div class="form-grid">
+            <div>
+              <input type="file" accept="image/*" onchange="uploadImageFile(this, 'qr_code_url', 'prev-qr-code', 260)">
+              <input id="s-qr_code_url" placeholder="या QR Code Image URL पेस्ट करें" oninput="document.getElementById('prev-qr-code').src=this.value">
+            </div>
+            <div>
+              <div class="logo-preview-box qr-preview-box">
+                <img id="prev-qr-code" src="" alt="QR Code Preview">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr style="margin:18px 0;">
+        <h3>Payment Gateway API Keys (Auto Payment)</h3>
         <div class="form-grid">
           <div><label>PayU Money Merchant Key</label><input id="s-payu_key"></div>
           <div><label>PayU Money Merchant Salt (SHA-512)</label><input id="s-payu_salt"></div>
           <div><label>Razorpay Key ID (rzp_live_...)</label><input id="s-razorpay_key_id"></div>
           <div><label>Razorpay Key Secret</label><input id="s-razorpay_key_secret"></div>
         </div>
-        <button class="btn" onclick="saveSettings()">💾 शुल्क व API Keys सेव करें</button>
+        <button class="btn" onclick="saveSettings()">💾 शुल्क, Bank Account, QR व API Keys सेव करें</button>
       </div>
 
       <!-- TAB 3: CANDIDATES, SEARCH, IMPORT/EXPORT, ADMIT CARD & EXAM CONTROL -->
       <div id="t-cands" class="panel">
         <h3>पंजीकृत अभ्यर्थी (Search, Import/Export, शुल्क, एडमिट कार्ड, Test Reset व रिजल्ट कंट्रोल)</h3>
 
-        <!-- Search & Import / Export Toolbar -->
         <div class="cand-toolbar">
           <div class="search-group">
             <input type="text" id="cand-search" placeholder="🔍 Reg No, नाम, पिता, मोबाइल या योजना खोजें..." oninput="renderCandidatesTable()">
@@ -172,7 +197,7 @@
               <th>Reg No</th>
               <th>नाम / पिता / श्रेणी</th>
               <th>DOB / मोबाइल</th>
-              <th>शुल्क व भुगतान</th>
+              <th>शुल्क व भुगतान / UTR</th>
               <th>एडमिट कार्ड</th>
               <th>CBT टेस्ट Allow</th>
               <th>स्कोर व रिजल्ट / Reset</th>
@@ -325,6 +350,7 @@
       if (s.logo_url) document.getElementById('prev-left-logo').src = s.logo_url;
       if (s.right_logo_url) document.getElementById('prev-right-logo').src = s.right_logo_url;
       if (s.official_photo) document.getElementById('prev-official-photo').src = s.official_photo;
+      if (s.qr_code_url) document.getElementById('prev-qr-code').src = s.qr_code_url;
 
       renderCandidatesTable();
 
@@ -354,7 +380,7 @@
         if (filter === 'COMPLETED' && c.exam_status !== 'COMPLETED') return false;
 
         if (!q) return true;
-        const hay = `${c.reg_no} ${c.full_name} ${c.father_name} ${c.mobile} ${c.category} ${c.post_name || ''} ${c.qualification || ''} ${c.board_univ || ''}`.toLowerCase();
+        const hay = `${c.reg_no} ${c.full_name} ${c.father_name} ${c.mobile} ${c.category} ${c.post_name || ''} ${c.qualification || ''} ${c.txnid || ''}`.toLowerCase();
         return hay.includes(q);
       });
     }
@@ -374,6 +400,7 @@
           <td>${c.full_name}<br><small>पिता: ${c.father_name} | <b>${c.category}</b></small></td>
           <td>${c.dob}<br><small>${c.mobile}</small></td>
           <td>₹${c.fee_amount} — <b>${c.payment_status}</b><br>
+            ${c.txnid ? `<small style="color:#0369a1;display:block;">UTR/Txn: <b>${c.txnid}</b></small>` : ''}
             <button class="btn btn-sm ${c.payment_status==='PAID'?'btn-danger':'btn-green'}" onclick="updCand(${c.id},'payment_status','${c.payment_status==='PAID'?'PENDING':'PAID'}')">
               ${c.payment_status==='PAID'?'Mark Unpaid':'Mark PAID'}
             </button>
@@ -402,14 +429,13 @@
       `).join('');
     }
 
-    // EXPORT CSV (Excel Compatible with UTF-8 BOM for Hindi)
     function exportCandidatesCSV() {
       const list = getFilteredCandidates();
       if (!list.length) return alert('Export करने के लिए कोई डेटा नहीं है!');
       const cols = [
         'reg_no', 'post_name', 'full_name', 'father_name', 'mother_name', 'dob', 'gender', 'category',
         'mobile', 'email', 'aadhaar', 'address', 'state', 'district', 'pincode',
-        'qualification', 'board_univ', 'fee_amount', 'payment_status', 'admit_card_issued',
+        'qualification', 'board_univ', 'fee_amount', 'payment_status', 'txnid', 'admit_card_issued',
         'exam_allowed', 'exam_status', 'exam_score', 'result_published'
       ];
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -418,7 +444,6 @@
       downloadBlob(blob, `VETRI_Candidates_${new Date().toISOString().slice(0, 10)}.csv`);
     }
 
-    // EXPORT JSON (Full Backup including Photos/Signatures)
     function exportCandidatesJSON() {
       const list = getFilteredCandidates();
       if (!list.length) return alert('Export करने के लिए कोई डेटा नहीं है!');
@@ -437,7 +462,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // IMPORT JSON OR CSV FILE
     async function importCandidatesFile(input) {
       const file = input.files[0];
       if (!file) return;
