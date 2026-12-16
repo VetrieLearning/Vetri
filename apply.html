@@ -22,12 +22,13 @@
     .btn { background: #0b3c6d; color: #fff; border: none; padding: 11px 22px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
     .btn-next { background: #d9531e; }
     .fee-banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 10px 15px; border-radius: 5px; font-weight: 700; color: #92400e; margin-bottom: 15px; }
+    .decl-box { background: #fff8e1; border: 1px solid #f59e0b; padding: 12px 15px; border-radius: 6px; margin-top: 15px; font-size: 13.5px; line-height: 1.6; color: #1e293b; }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <div><strong id="org-name" style="font-size:18px;">ऑनलाइन आवेदन पोर्टल</strong></div>
+    <div><strong id="org-name" style="font-size:18px;">VETRI e-Learning — ऑनलाइन आवेदन पोर्टल</strong></div>
     <div><a href="/" style="color:#fff;margin-right:15px;">🏠 Home</a><a href="/login.html" style="color:#fde047;font-weight:bold;">🔐 Candidate Login</a></div>
   </div>
 
@@ -36,23 +37,22 @@
       <div class="step-pill active" id="p1">भाग-1: व्यक्तिगत विवरण</div>
       <div class="step-pill" id="p2">भाग-2: संपर्क व श्रेणी</div>
       <div class="step-pill" id="p3">भाग-3: पता विवरण</div>
-      <div class="step-pill" id="p4">भाग-4: शैक्षणिक योग्यता</div>
+      <div class="step-pill" id="p4">भाग-4: विद्यालय विवरण</div>
       <div class="step-pill" id="p5">भाग-5: फोटो व हस्ताक्षर</div>
     </div>
 
     <!-- STEP 1 -->
     <div class="step-box active" id="step-1">
-      <h3>भाग-1: पद व व्यक्तिगत विवरण</h3>
+      <h3>भाग-1: योजना व व्यक्तिगत विवरण</h3>
       <div class="grid">
         <div>
-          <label>आवेदित पद (Post Name) *</label>
-          <select id="post_name">
-            <option value="प्रवक्ता / सहायक आचार्य">प्रवक्ता / सहायक आचार्य</option>
-            <option value="कनिष्ठ सहायक / लिपिक">कनिष्ठ सहायक / लिपिक</option>
-            <option value="क्षेत्रीय अधिकारी">क्षेत्रीय अधिकारी</option>
+          <label>Apply For (योजना चुनें) *</label>
+          <select id="post_name" onchange="updateClassOptions()">
+            <option value="VETRI TABLET YOJNA">VETRI TABLET YOJNA</option>
+            <option value="VETRI LAPTOP YOJNA">VETRI LAPTOP YOJNA</option>
           </select>
         </div>
-        <div><label>अभ्यर्थी का पूरा नाम *</label><input id="full_name" required></div>
+        <div><label>अभ्यर्थी का पूरा नाम *</label><input id="full_name" oninput="updateDeclarationText()" required></div>
         <div><label>पिता का नाम *</label><input id="father_name" required></div>
         <div><label>माता का नाम *</label><input id="mother_name" required></div>
         <div><label>जन्मतिथि (Date of Birth) *</label><input type="date" id="dob" required></div>
@@ -100,20 +100,16 @@
 
     <!-- STEP 4 -->
     <div class="step-box" id="step-4">
-      <h3>भाग-4: शैक्षणिक योग्यता (Educational Qualification)</h3>
+      <h3>भाग-4: विद्यालय विवरण (जहाँ छात्र/छात्रा अध्ययनरत है)</h3>
       <div class="grid">
         <div>
-          <label>उच्चतम योग्यता *</label>
+          <label>Class (कक्षा) *</label>
           <select id="qualification">
-            <option value="10th / हाईस्कूल">10th / हाईस्कूल</option>
-            <option value="12th / इंटरमीडिएट">12th / इंटरमीडिएट</option>
-            <option value="स्नातक (Graduation)">स्नातक (Graduation)</option>
-            <option value="परास्नातक (Post Graduation)">परास्नातक (Post Graduation)</option>
+            <option value="Class - 9">Class - 9</option>
+            <option value="Class - 10">Class - 10</option>
           </select>
         </div>
-        <div><label>बोर्ड / विश्वविद्यालय का नाम *</label><input id="board_univ"></div>
-        <div><label>उत्तीर्ण वर्ष (Passing Year) *</label><input id="passing_year" placeholder="2024"></div>
-        <div><label>प्राप्तांक प्रतिशत (%) *</label><input id="percentage" placeholder="75.5"></div>
+        <div><label>विद्यालय का नाम (School Name) *</label><input id="board_univ" placeholder="अपने स्कूल / कॉलेज का पूरा नाम लिखें"></div>
       </div>
       <div class="btn-row"><button class="btn" onclick="goStep(3)">← Previous</button><button class="btn btn-next" onclick="goStep(5)">Next (भाग-5) →</button></div>
     </div>
@@ -133,7 +129,12 @@
           <img id="prev-sign" style="height:60px;border:1px solid #ccc;display:none;margin-top:8px;">
         </div>
       </div>
-      <p style="margin-top:15px;font-size:13px;"><input type="checkbox" id="decl" style="width:auto;"> मैं घोषणा करता/करती हूँ कि मेरे द्वारा भरी गई सभी जानकारियाँ सत्य हैं।</p>
+      <div class="decl-box">
+        <label style="cursor:pointer;font-weight:normal;margin:0;">
+          <input type="checkbox" id="decl" style="width:auto;margin-right:6px;">
+          <span id="decl-text">मैं घोषणा करता/करती हूँ कि मेरे द्वारा भरी गई सभी जानकारियाँ सत्य हैं। यदि मेरे द्वारा कोई गलत जानकारी दी जाती है या परीक्षा में नकल की जाती है और मेरा फॉर्म रद्द (Cancel) होता है, तो इसकी संपूर्ण जिम्मेदारी मेरी स्वयं (अभ्यर्थी) की होगी।</span>
+        </label>
+      </div>
       <div class="btn-row"><button class="btn" onclick="goStep(4)">← Previous</button><button class="btn" style="background:#16a34a;" id="sub-btn" onclick="submitForm()">✅ Submit Application</button></div>
     </div>
   </div>
@@ -158,6 +159,27 @@
       updateFee();
     });
 
+    function updateClassOptions() {
+      const scheme = document.getElementById('post_name').value;
+      const classSelect = document.getElementById('qualification');
+      if (scheme === 'VETRI TABLET YOJNA') {
+        classSelect.innerHTML = `
+          <option value="Class - 9">Class - 9</option>
+          <option value="Class - 10">Class - 10</option>
+        `;
+      } else {
+        classSelect.innerHTML = `
+          <option value="Class - 11">Class - 11</option>
+          <option value="Class - 12">Class - 12</option>
+        `;
+      }
+    }
+
+    function updateDeclarationText() {
+      const candName = document.getElementById('full_name').value.trim() || 'अभ्यर्थी';
+      document.getElementById('decl-text').innerHTML = `मैं घोषणा करता/करती हूँ कि मेरे द्वारा भरी गई सभी जानकारियाँ सत्य हैं। यदि मेरे द्वारा कोई गलत जानकारी दी जाती है या परीक्षा में नकल की जाती है और मेरा फॉर्म रद्द (Cancel) होता है, तो इसकी संपूर्ण जिम्मेदारी मेरी स्वयं (<strong>${candName}</strong>) की होगी।`;
+    }
+
     function updateFee() {
       const cat = document.getElementById('category').value;
       document.getElementById('fee-display').textContent = `चयनित श्रेणी (${cat}) के अनुसार आवेदन शुल्क: ₹${fees[cat]}`;
@@ -169,6 +191,15 @@
       }
       if (n === 3 && document.getElementById('mobile').value.length < 10) {
         return alert('कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें!');
+      }
+      if (n === 4) {
+        updateClassOptions();
+      }
+      if (n === 5) {
+        if (!document.getElementById('board_univ').value.trim()) {
+          return alert('कृपया विद्यालय का नाम अवश्य भरें!');
+        }
+        updateDeclarationText();
       }
       document.querySelectorAll('.step-box').forEach(b => b.classList.remove('active'));
       document.getElementById('step-' + n).classList.add('active');
@@ -225,8 +256,8 @@
         pincode: document.getElementById('pincode').value,
         qualification: document.getElementById('qualification').value,
         board_univ: document.getElementById('board_univ').value,
-        passing_year: document.getElementById('passing_year').value,
-        percentage: document.getElementById('percentage').value,
+        passing_year: '',
+        percentage: '',
         photo_url: photoData,
         sign_url: signData
       };
@@ -248,6 +279,9 @@
         btn.disabled = false; btn.textContent = '✅ Submit Application';
       }
     }
+
+    // Initialize default options
+    updateClassOptions();
   </script>
 </body>
 </html>
