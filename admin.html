@@ -33,6 +33,7 @@
     th { background: #f8fafc; }
     .logo-preview-box { border: 2px dashed #94a3b8; padding: 8px; background: #f8fafc; border-radius: 6px; display: inline-block; margin-bottom: 10px; }
     .logo-preview-box img { max-height: 75px; width: auto; max-width: 280px; object-fit: contain; display: block; }
+    .official-preview-box img { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; border: 2px solid #0b3c6d; }
   </style>
 </head>
 <body>
@@ -63,21 +64,27 @@
         <button onclick="switchTab('t-pages', this)">6. पेजों का कंटेंट (CMS)</button>
       </div>
 
-      <!-- TAB 1: BRANDING & FULL LOGO UPLOAD -->
+      <!-- TAB 1: BRANDING, LOGOS & OFFICIAL PHOTO UPLOAD -->
       <div id="t-brand" class="panel active">
         <h3>संस्था का नाम, Full Logo (आयताकार प्रीव्यू) व संपर्क विवरण</h3>
         <div class="form-grid">
           <div>
             <label>Full Logo अपलोड करें (बिना कटे आयताकार प्रीव्यू)</label>
-            <input type="file" accept="image/*" onchange="uploadLogoFile(this, 'logo_url', 'prev-left-logo')">
+            <input type="file" accept="image/*" onchange="uploadImageFile(this, 'logo_url', 'prev-left-logo', 140)">
             <input id="s-logo_url" placeholder="या Logo Image URL पेस्ट करें" oninput="document.getElementById('prev-left-logo').src=this.value">
             <div class="logo-preview-box"><img id="prev-left-logo" src="" alt="Left Logo Preview"></div>
           </div>
           <div>
             <label>Right Seal / Logo अपलोड करें</label>
-            <input type="file" accept="image/*" onchange="uploadLogoFile(this, 'right_logo_url', 'prev-right-logo')">
+            <input type="file" accept="image/*" onchange="uploadImageFile(this, 'right_logo_url', 'prev-right-logo', 140)">
             <input id="s-right_logo_url" placeholder="या Right Logo URL पेस्ट करें" oninput="document.getElementById('prev-right-logo').src=this.value">
             <div class="logo-preview-box"><img id="prev-right-logo" src="" alt="Right Logo Preview"></div>
+          </div>
+          <div>
+            <label>अध्यक्ष फोटो अपलोड करें (Choose File या URL पेस्ट करें)</label>
+            <input type="file" accept="image/*" onchange="uploadImageFile(this, 'official_photo', 'prev-official-photo', 220)">
+            <input id="s-official_photo" placeholder="या अध्यक्ष फोटो URL पेस्ट करें" oninput="document.getElementById('prev-official-photo').src=this.value">
+            <div class="logo-preview-box official-preview-box"><img id="prev-official-photo" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Chairman Preview"></div>
           </div>
         </div>
         <div class="form-grid">
@@ -89,7 +96,6 @@
           <div><label>कार्यालय का पता</label><input id="s-address"></div>
           <div><label>अध्यक्ष का नाम</label><input id="s-official_name"></div>
           <div><label>अध्यक्ष का पद</label><input id="s-official_designation"></div>
-          <div><label>अध्यक्ष फोटो URL</label><input id="s-official_photo"></div>
           <div><label>Footer Copyright Text</label><input id="s-footer_text"></div>
           <div><label>नया Admin Password (खाली छोड़ें यदि नहीं बदलना)</label><input type="password" id="s-admin_password"></div>
         </div>
@@ -247,7 +253,7 @@
       await loadAll();
     }
 
-    function uploadLogoFile(input, settingKey, previewId) {
+    function uploadImageFile(input, settingKey, previewId, maxH = 140) {
       const file = input.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -255,12 +261,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxH = 140;
           const scale = img.height > maxH ? maxH / img.height : 1;
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/png');
+          const dataUrl = settingKey === 'official_photo'
+            ? canvas.toDataURL('image/jpeg', 0.85)
+            : canvas.toDataURL('image/png');
           document.getElementById('s-' + settingKey).value = dataUrl;
           document.getElementById(previewId).src = dataUrl;
         };
@@ -281,6 +288,7 @@
       });
       if (s.logo_url) document.getElementById('prev-left-logo').src = s.logo_url;
       if (s.right_logo_url) document.getElementById('prev-right-logo').src = s.right_logo_url;
+      if (s.official_photo) document.getElementById('prev-official-photo').src = s.official_photo;
 
       document.getElementById('cand-list').innerHTML = data.candidates.map(c => `
         <tr>
