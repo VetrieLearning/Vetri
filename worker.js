@@ -82,7 +82,7 @@ export default {
       const path = url.pathname.replace('/api/', '');
       const method = request.method;
 
-      // 1. PUBLIC SITE DATA (CMS + Fees + Exam Info)
+      // 1. PUBLIC SITE DATA
       if (path === 'site-data' && method === 'GET') {
         const settings = await getSettingsMap(false);
         const notices = await env.DB.prepare('SELECT * FROM notices ORDER BY id DESC').all();
@@ -118,7 +118,7 @@ export default {
         return json({ success: true, reg_no, fee_amount });
       }
 
-      // 3. CANDIDATE LOGIN (Reg No + DOB)
+      // 3. CANDIDATE LOGIN
       if (path === 'candidate/login' && method === 'POST') {
         const { reg_no, dob } = await request.json();
         const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no) = UPPER(?) AND dob = ?')
