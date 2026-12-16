@@ -340,6 +340,7 @@
         body: JSON.stringify(payload)
       });
       if (res.ok) {
+        localStorage.removeItem('vetri_site_cache');
         if (payload.admin_password) { token = payload.admin_password; localStorage.setItem('admin_token', token); }
         alert('✅ सभी सेटिंग्स सेव हो गईं!');
         loadAll();
@@ -412,12 +413,14 @@
           title: document.getElementById('n-title').value
         })
       });
+      localStorage.removeItem('vetri_site_cache');
       document.getElementById('n-title').value = '';
       loadAll();
     }
 
     async function delNotice(id) {
       await fetch('/api/notices/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      localStorage.removeItem('vetri_site_cache');
       loadAll();
     }
 
@@ -427,11 +430,13 @@
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ image_url: document.getElementById('b-url').value, caption: document.getElementById('b-caption').value })
       });
+      localStorage.removeItem('vetri_site_cache');
       loadAll();
     }
 
     async function delBanner(id) {
       await fetch('/api/banners/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+      localStorage.removeItem('vetri_site_cache');
       loadAll();
     }
 
@@ -448,6 +453,7 @@
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ slug: document.getElementById('p-slug').value, title: document.getElementById('p-title').value, content: document.getElementById('p-content').value })
       });
+      localStorage.removeItem('vetri_site_cache');
       alert('✅ पेज सेव हो गया!');
       loadAll();
     }
