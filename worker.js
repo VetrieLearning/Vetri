@@ -67,7 +67,7 @@ export default {
         return Response.redirect(`${url.origin}/login.html?reg=${encodeURIComponent(reg_no)}&pay=failed`, 302);
       }
 
-      // Serve HTML/Static Assets with no-cache so updates appear immediately
+      // Serve HTML/Static Assets with no-cache
       if (!url.pathname.startsWith('/api/')) {
         const assetRes = await env.ASSETS.fetch(request);
         const newHeaders = new Headers(assetRes.headers);
@@ -278,7 +278,7 @@ export default {
         return json({ success: true });
       }
 
-      // Admin Candidate Controls (Includes exam_score for Test Reset)
+      // Admin Candidate Controls
       if (path === 'admin/candidate/update' && method === 'POST') {
         const { id, field, value } = await request.json();
         const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status', 'exam_score'];
@@ -286,6 +286,88 @@ export default {
         await env.DB.prepare(`UPDATE candidates SET ${field} = ? WHERE id = ?`).bind(value, id).run();
         return json({ success: true });
       }
+
+      // NEW: Admin Bulk Candidate Data Import (JSON / CSV)
+      if (path === 'admin/candidates/import' && method === 'POST') {
+        const { records } = await request.json();
+        if (!Array.isArray(records) || !records.length) {
+          return json({ error: 'कोई वैध रिकॉर्ड नहीं मिला।' }, 400);
+        }
+        const s = await getSettingsMap(false);
+        const countRow = await env.DB.prepare('SELECT COUNT(*) as cnt FROM candidates').first();
+        let nextNum = parseInt(s.reg_start || '110', 10) + (countRow ? countRow.cnt : 0);
+        let imported = 0;
+
+        for (const r of records) {
+          const fullName = (r.full_name || r.name || '').trim();
+          const dob = (r.dob || '').trim();
+          if (!fullName || !dob) continue;
+
+          const regNo = (r.reg_no || '').trim() || `${s.reg_prefix || 'UP2026'}${String(nextNum++).padStart(5, '0')}`;
+          const existing = await env.DB.prepare('SELECT id FROM candidates WHERE UPPER(reg_no) = UPPER(?)').bind(regNo).first();
+
+          if (existing) {
+            await env.DB.prepare(`
+              UPDATE candidates SET
+                post_name = COALESCE(NULLIF(?, ''), post_name),
+                full_name = ?,
+                father_name = COALESCE(NULLIF(?, ''), father_name),
+                mother_name = COALESCE(NULLIF(?, ''), mother_name),
+                dob = ?,
+                gender = COALESCE(NULLIF(?, ''), gender),
+                category = COALESCE(NULLIF(?, ''), category),
+                mobile = COALESCE(NULLIF(?, ''), mobile),
+                email = COALESCE(NULLIF(?, ''), email),
+                aadhaar = COALESCE(NULLIF(?, ''), aadhaar),
+                address = COALESCE(NULLIF(?, ''), address),
+                state = COALESCE(NULLIF(?, ''), state),
+                district = COALESCE(NULLIF(?, ''), district),
+                pincode = COALESCE(NULLIF(?, ''), pincode),
+                qualification = COALESCE(NULLIF(?, ''), qualification),
+                board_univ = COALESCE(NULLIF(?, ''), board_univ),
+                fee_amount = ?,
+                payment_status = COALESCE(NULLIF(?, ''), payment_status),
+                admit_card_issued = ?,
+                exam_allowed = ?,
+                exam_status = COALESCE(NULLIF(?, ''), exam_status),
+                exam_score = ?,
+                result_published = ?
+              WHERE id = ?
+            `).bind(
+              r.post_name || '', fullName, r.father_name || '', r.mother_name || '',
+              dob, r.gender || 'Male', r.category || 'UR', r.mobile || '', r.email || '',
+              r.aadhaar || '', r.address || '', r.state || 'उत्तर प्रदेश', r.district || '',
+              r.pincode || '', r.qualification || '', r.board_univ || '',
+              Number(r.fee_amount ?? 25), r.payment_status || 'PENDING',
+              Number(r.admit_card_issued ?? 0), Number(r.exam_allowed ?? 1),
+              r.exam_status || 'PENDING', Number(r.exam_score ?? 0),
+              Number(r.result_published ?? 0), existing.id
+            ).run();
+          } else {
+            await env.DB.prepare(`
+              INSERT INTO candidates (
+                reg_no, post_name, full_name, father_name, mother_name, dob, gender, category,
+                mobile, email, aadhaar, address, state, district, pincode,
+                qualification, board_univ, passing_year, percentage, photo_url, sign_url,
+                fee_amount, payment_status, admit_card_issued, exam_allowed, exam_status, exam_score, result_published
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).bind(
+              regNo, r.post_name || '', fullName, r.father_name || '', r.mother_name || '',
+              dob, r.gender || 'Male', r.category || 'UR', r.mobile || '', r.email || '',
+              r.aadhaar || '', r.address || '', r.state || 'उत्तर प्रदेश', r.district || '',
+              r.pincode || '', r.qualification || '', r.board_univ || '',
+              r.passing_year || '', r.percentage || '', r.photo_url || '', r.sign_url || '',
+              Number(r.fee_amount ?? 25), r.payment_status || 'PENDING',
+              Number(r.admit_card_issued ?? 0), Number(r.exam_allowed ?? 1),
+              r.exam_status || 'PENDING', Number(r.exam_score ?? 0), Number(r.result_published ?? 0)
+            ).run();
+          }
+          imported++;
+        }
+
+        return json({ success: true, imported });
+      }
+
       if (path.startsWith('admin/candidate/') && method === 'DELETE') {
         await env.DB.prepare('DELETE FROM candidates WHERE id = ?').bind(path.split('/')[2]).run();
         return json({ success: true });
