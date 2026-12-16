@@ -14,6 +14,8 @@
     .btn-sm { padding: 4px 9px; font-size: 12px; margin: 2px; }
     .btn-green { background: #16a34a; }
     .btn-danger { background: #dc2626; }
+    .btn-warn { background: #f59e0b; color: #fff; }
+    .btn-warn:hover { background: #d97706; }
 
     .topbar { background: #0b3c6d; color: #fff; padding: 14px 4%; display: flex; justify-content: space-between; align-items: center; }
     .container { max-width: 1280px; margin: 20px auto; padding: 0 15px; }
@@ -121,7 +123,7 @@
 
       <!-- TAB 3: CANDIDATES, ADMIT CARD & EXAM CONTROL -->
       <div id="t-cands" class="panel">
-        <h3>पंजीकृत अभ्यर्थी (शुल्क, एडमिट कार्ड, टेस्ट Allow ON/OFF व रिजल्ट कंट्रोल)</h3>
+        <h3>पंजीकृत अभ्यर्थी (शुल्क, एडमिट कार्ड, टेस्ट Allow ON/OFF, Test Reset व रिजल्ट कंट्रोल)</h3>
         <table>
           <thead>
             <tr>
@@ -131,7 +133,7 @@
               <th>शुल्क व भुगतान</th>
               <th>एडमिट कार्ड</th>
               <th>CBT टेस्ट Allow</th>
-              <th>स्कोर व रिजल्ट</th>
+              <th>स्कोर व रिजल्ट / Reset</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -301,9 +303,12 @@
             </button>
           </td>
           <td>
-            Status: <b>${c.exam_status}</b> | Score: <b>${c.exam_score}</b><br>
+            Status: <b style="color:${c.exam_status==='LOCKED'?'#dc2626':'#16a34a'}">${c.exam_status}</b> | Score: <b>${c.exam_score}</b><br>
             <button class="btn btn-sm ${c.result_published?'btn-green':''}" onclick="updCand(${c.id},'result_published',${c.result_published?0:1})">
               ${c.result_published?'📢 Result Published':'Publish Result'}
+            </button>
+            <button class="btn btn-sm btn-warn" onclick="resetCandidateTest(${c.id}, '${c.reg_no}')">
+              🔄 Reset Test
             </button>
           </td>
           <td><button class="btn btn-sm btn-danger" onclick="delCand(${c.id})">हटाएं</button></td>
@@ -347,6 +352,20 @@
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({ id, field, value })
       });
+      loadAll();
+    }
+
+    // नया Test Reset फ़ंक्शन (Status = PENDING, Score = 0, Result Unpublished, Exam Allowed = 1)
+    async function resetCandidateTest(id, regNo) {
+      if (!confirm(`क्या आप वाकई ${regNo} का टेस्ट Reset करना चाहते हैं?\nइससे Status अनलॉक (PENDING) हो जाएगा और Score 0 हो जाएगा।`)) return;
+      const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+      await Promise.all([
+        fetch('/api/admin/candidate/update', { method: 'POST', headers, body: JSON.stringify({ id, field: 'exam_status', value: 'PENDING' }) }),
+        fetch('/api/admin/candidate/update', { method: 'POST', headers, body: JSON.stringify({ id, field: 'exam_score', value: 0 }) }),
+        fetch('/api/admin/candidate/update', { method: 'POST', headers, body: JSON.stringify({ id, field: 'result_published', value: 0 }) }),
+        fetch('/api/admin/candidate/update', { method: 'POST', headers, body: JSON.stringify({ id, field: 'exam_allowed', value: 1 }) })
+      ]);
+      alert(`✅ ${regNo} का टेस्ट सफलतापूर्वक Reset हो गया है! अब अभ्यर्थी दोबारा परीक्षा दे सकता है।`);
       loadAll();
     }
 
