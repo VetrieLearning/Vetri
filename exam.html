@@ -3,73 +3,232 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Proctored Online CBT Exam</title>
+  <title>VETRI e-Learning | TCS iON AI Proctored CBT Exam</title>
+  <!-- TensorFlow.js & COCO-SSD for Face + Mobile Phone Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #0f172a; user-select: none; }
-    .exam-header { background: #0b3c6d; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
-    .timer-box { background: #dc2626; padding: 6px 14px; border-radius: 5px; font-weight: 700; font-size: 16px; }
-    .main-wrap { display: grid; grid-template-columns: 1fr 310px; gap: 15px; padding: 15px; max-width: 1360px; margin: auto; }
-    .q-panel { background: #fff; padding: 22px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    .opt-label { display: block; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 10px; cursor: pointer; font-size: 15px; }
-    .opt-label:hover { background: #f8fafc; border-color: #0b3c6d; }
-    .side-panel { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    .cam-box { position: relative; background: #000; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
-    video { width: 100%; height: 170px; object-fit: cover; display: block; }
-    .proctor-status { font-size: 12px; padding: 6px; background: #dcfce7; color: #166534; font-weight: 600; text-align: center; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, 'Segoe UI', sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; user-select: none; overflow-x: hidden; }
+
+    /* Top TCS Header */
+    .tcs-header { background: #1e293b; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .timer-box { background: #dc2626; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 16px; }
+
+    /* Live Warning Banner (Face Missing / Noise) */
+    #live-warning-banner {
+      display: none; position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+      background: #dc2626; color: #fff; padding: 10px 22px; border-radius: 6px;
+      font-weight: 700; font-size: 14px; z-index: 9998; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    }
+
+    /* STEP 1: MAHATVAPURNA NIRDESH SCREEN */
+    #instruction-screen {
+      max-width: 980px; margin: 20px auto; background: #fff; border: 1px solid #cbd5e1;
+      padding: 25px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .inst-banner { background: #0056b3; color: #fff; padding: 12px 16px; font-size: 18px; font-weight: 700; margin-bottom: 16px; border-radius: 4px; }
+    .inst-list { margin-left: 22px; line-height: 1.8; font-size: 14px; color: #1e293b; }
+    .legend-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
+    .legend-table td { border: 1px solid #cbd5e1; padding: 8px 12px; }
+    .badge { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; font-weight: 700; color: #fff; margin-right: 6px; font-size: 12px; }
+    .b-not-visited { background: #e2e8f0; color: #0f172a; border: 1px solid #94a3b8; border-radius: 4px; }
+    .b-not-answered { background: #ef4444; border-radius: 0 0 12px 12px; }
+    .b-answered { background: #16a34a; border-radius: 12px 12px 0 0; }
+    .b-marked { background: #7c3aed; border-radius: 50%; }
+    .decl-box { background: #fef3c7; border: 1px solid #f59e0b; padding: 14px; margin-top: 16px; border-radius: 4px; font-size: 14px; }
+    .btn-begin { background: #0284c7; color: #fff; border: none; padding: 12px 26px; font-size: 15px; font-weight: 700; border-radius: 4px; cursor: pointer; margin-top: 15px; }
+    .btn-begin:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    /* STEP 2: TCS iON CBT INTERFACE */
+    #exam-area { display: none; height: calc(100vh - 50px); flex-direction: row; }
+    .left-panel { width: 76%; display: flex; flex-direction: column; background: #fff; border-right: 2px solid #94a3b8; }
+    .q-topbar { background: #e2e8f0; padding: 10px 20px; display: flex; justify-content: space-between; font-weight: 700; border-bottom: 1px solid #cbd5e1; font-size: 14px; }
+    .q-body { flex: 1; padding: 25px; overflow-y: auto; }
+    .opt-label { display: block; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 10px; cursor: pointer; font-size: 15px; }
+    .opt-label:hover { background: #f0f9ff; border-color: #0284c7; }
+    .q-footer { background: #f8fafc; padding: 12px 20px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    /* Right Panel: Camera + Candidate + TCS Palette */
+    .right-panel { width: 24%; background: #e0f2fe; display: flex; flex-direction: column; }
+    .cam-box { background: #0f172a; padding: 8px; text-align: center; }
+    video { width: 100%; height: 135px; object-fit: cover; display: block; border-radius: 4px; background: #000; transform: scaleX(-1); }
+    .proctor-status { font-size: 11px; padding: 5px; margin-top: 5px; border-radius: 3px; background: #dcfce7; color: #166534; font-weight: 700; }
     .proctor-warn { background: #fee2e2; color: #991b1b; }
-    .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
-    .p-btn { padding: 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 4px; cursor: pointer; font-weight: 700; }
-    .p-btn.answered { background: #16a34a; color: #fff; border-color: #16a34a; }
-    .p-btn.current { border: 2px solid #d9531e; }
-    .btn { background: #0b3c6d; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 700; }
-    @media (max-width: 850px) { .main-wrap { grid-template-columns: 1fr; } }
+    .cand-card { background: #fff; padding: 8px 12px; border-bottom: 1px solid #cbd5e1; font-size: 13px; }
+    .palette-legend { background: #fff; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; border-bottom: 1px solid #cbd5e1; }
+    .palette-title { background: #0284c7; color: #fff; padding: 6px 12px; font-size: 13px; font-weight: 700; }
+    .palette { padding: 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; overflow-y: auto; flex: 1; align-content: start; }
+    .p-btn { height: 34px; border: 1px solid #64748b; background: #e2e8f0; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .p-btn.answered { background: #16a34a; color: #fff; border-color: #16a34a; border-radius: 10px 10px 0 0; }
+    .p-btn.not-answered { background: #ef4444; color: #fff; border-color: #ef4444; border-radius: 0 0 10px 10px; }
+    .p-btn.marked { background: #7c3aed; color: #fff; border-color: #7c3aed; border-radius: 50%; }
+    .p-btn.current { outline: 2px solid #0f172a; }
+    .submit-box { padding: 10px; background: #bae6fd; border-top: 1px solid #7dd3fc; }
+
+    /* TCS Action Buttons */
+    .btn { border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .btn-save { background: #16a34a; color: #fff; }
+    .btn-review { background: #7c3aed; color: #fff; }
+    .btn-clear { background: #fff; color: #1e293b; border: 1px solid #64748b; }
+    .btn-prev { background: #475569; color: #fff; }
+    .btn-submit { background: #0284c7; color: #fff; width: 100%; font-size: 15px; padding: 11px; }
+
+    /* BIG EXAM BLOCK POPUP MODAL */
+    #block-modal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95);
+      z-index: 99999; align-items: center; justify-content: center; padding: 20px;
+    }
+    .block-card {
+      background: #fff; max-width: 640px; width: 100%; border-radius: 12px;
+      border: 6px solid #dc2626; padding: 35px 28px; text-align: center;
+      box-shadow: 0 25px 50px rgba(220, 38, 38, 0.6); animation: shake 0.4s ease-in-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    .block-icon { font-size: 64px; margin-bottom: 10px; }
+    .block-title { color: #dc2626; font-size: 28px; font-weight: 900; margin-bottom: 12px; }
+    .block-reason {
+      background: #fef2f2; border: 2px solid #f87171; color: #991b1b;
+      padding: 15px; border-radius: 8px; font-size: 18px; font-weight: 700; margin: 15px 0;
+    }
+    .block-desc { color: #334155; font-size: 15px; line-height: 1.6; margin-bottom: 22px; }
+
+    @media (max-width: 850px) {
+      #exam-area { flex-direction: column; height: auto; }
+      .left-panel, .right-panel { width: 100%; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="exam-header">
-    <div><strong id="ex-title">ऑनलाइन परीक्षा (AI Proctored CBT)</strong> | <span id="ex-cand"></span></div>
-    <div class="timer-box">⏱️ शेष समय: <span id="timer">30:00</span></div>
+  <!-- Top TCS Header -->
+  <div class="tcs-header">
+    <div><strong id="ex-title">VETRI e-Learning — ऑनलाइन परीक्षा (AI Proctored CBT)</strong></div>
+    <div class="timer-box">⏱️ Time Left: <span id="timer">30:00</span></div>
   </div>
 
-  <div class="main-wrap" id="exam-area">
-    <div class="q-panel">
-      <div style="display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:15px;">
-        <strong>प्रश्न संख्या: <span id="q-num">1</span> / <span id="q-total">0</span></strong>
-        <span id="q-marks" style="font-size:13px;color:#475569;"></span>
+  <!-- Live Warning Banner -->
+  <div id="live-warning-banner"></div>
+
+  <!-- STEP 1: MAHATVAPURNA NIRDESH -->
+  <div id="instruction-screen">
+    <div class="inst-banner">महत्वपूर्ण निर्देश (Important Instructions) — कृपया ध्यानपूर्वक पढ़ें</div>
+    <ol class="inst-list">
+      <li>परीक्षा की कुल अवधि स्क्रीन के दाईं ओर शीर्ष पर उल्टी गिनती (Countdown Timer) के रूप में दिखाई देगी।</li>
+      <li><strong>AI Live Proctoring नियम (अति महत्वपूर्ण):</strong>
+        <ul style="margin-left:20px; margin-top:4px;">
+          <li>परीक्षा के दौरान वेबकैम (Camera) और माइक्रोफोन (Mic) चालू रखना अनिवार्य है।</li>
+          <li>यदि परीक्षा के दौरान <strong>कैमरे के सामने मोबाइल फोन</strong> दिखाई देता है, तो परीक्षा तुरंत <strong>BLOCK (LOCK)</strong> कर दी जाएगी।</li>
+          <li>यदि लगातार <strong>5 मिनट (300 सेकंड) तक कैमरे के सामने आपका चेहरा नहीं दिखता है</strong>, तो परीक्षा स्वतः <strong>BLOCK (LOCK)</strong> हो जाएगी।</li>
+          <li>3 बार से अधिक बातचीत या तेज़ शोर पाए जाने पर भी टेस्ट लॉक हो जाएगा।</li>
+        </ul>
+      </li>
+      <li>दाईं ओर स्थित <strong>Question Palette</strong> प्रत्येक प्रश्न की स्थिति को निम्नलिखित चिह्नों द्वारा दर्शाता है:</li>
+    </ol>
+
+    <table class="legend-table">
+      <tr>
+        <td><span class="badge b-not-visited">1</span> आप अभी तक प्रश्न पर नहीं गए हैं (Not Visited)।</td>
+        <td><span class="badge b-not-answered">2</span> आपने प्रश्न का उत्तर नहीं दिया है (Not Answered)।</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-answered">3</span> आपने प्रश्न का उत्तर दे दिया है (Answered)।</td>
+        <td><span class="badge b-marked">4</span> पुनर्विचार के लिए चिह्नित (Marked for Review)।</td>
+      </tr>
+    </table>
+
+    <div class="decl-box">
+      <label style="cursor:pointer;">
+        <input type="checkbox" id="agree-check" onchange="document.getElementById('begin-btn').disabled = !this.checked;">
+        <strong>घोषणा:</strong> मैंने सभी महत्वपूर्ण निर्देश एवं AI कैमरा निगरानी के नियम पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए तैयार हूँ।
+      </label>
+    </div>
+
+    <button id="begin-btn" class="btn-begin" disabled onclick="beginExamAfterInstructions()">I am ready to begin (परीक्षा शुरू करें)</button>
+  </div>
+
+  <!-- STEP 2: TCS iON CBT EXAM INTERFACE -->
+  <div id="exam-area">
+    <!-- Left Question Panel -->
+    <div class="left-panel">
+      <div class="q-topbar">
+        <span>Question No. <span id="q-num">1</span> / <span id="q-total">0</span></span>
+        <span id="q-marks" style="color:#16a34a;"></span>
       </div>
-      <h3 id="q-text" style="line-height:1.6;">प्रश्न लोड हो रहा है...</h3>
-      <div id="options-box"></div>
-      <div style="display:flex;justify-content:space-between;margin-top:25px;">
-        <button class="btn" onclick="prevQ()">← पिछला प्रश्न</button>
-        <button class="btn" style="background:#64748b;" onclick="clearResp()">Clear</button>
-        <button class="btn" style="background:#16a34a;" onclick="nextQ()">Save & Next →</button>
+      <div class="q-body">
+        <h3 id="q-text" style="line-height:1.6; margin-bottom:18px; font-size:17px;">प्रश्न लोड हो रहा है...</h3>
+        <div id="options-box"></div>
+      </div>
+      <div class="q-footer">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-review" onclick="markForReview()">Mark for Review & Next</button>
+          <button class="btn btn-clear" onclick="clearResp()">Clear Response</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-prev" onclick="prevQ()">← Previous</button>
+          <button class="btn btn-save" onclick="saveAndNext()">Save & Next →</button>
+        </div>
       </div>
     </div>
 
-    <div class="side-panel">
+    <!-- Right Webcam + Palette Panel -->
+    <div class="right-panel">
       <div class="cam-box">
         <video id="cam" autoplay muted playsinline></video>
         <div class="proctor-status" id="proctor-msg">🟢 AI कैमरा व माइक निगरानी सक्रिय</div>
       </div>
-      <div style="font-size:12px;margin-bottom:10px;color:#475569;">
-        • 8 सेकंड चेहरा गायब होने पर: <b>Auto-Submit</b><br>
-        • 3 बार आवाज़/बातचीत होने पर: <b>Test Lock</b>
+
+      <div class="cand-card">
+        <strong id="ex-cand">अभ्यर्थी लोड हो रहा है...</strong>
       </div>
-      <strong>Question Palette</strong>
+
+      <div class="palette-legend">
+        <div><span class="badge b-answered" id="cnt-ans">0</span> Answered</div>
+        <div><span class="badge b-not-answered" id="cnt-notans">0</span> Not Answered</div>
+        <div><span class="badge b-not-visited" id="cnt-notvis">0</span> Not Visited</div>
+        <div><span class="badge b-marked" id="cnt-mark">0</span> Marked</div>
+      </div>
+
+      <div class="palette-title">Question Palette</div>
       <div class="palette" id="palette"></div>
-      <button class="btn" style="width:100%;background:#d9531e;margin-top:18px;" onclick="finishExam('COMPLETED')">✅ परीक्षा सबमिट करें (Final Submit)</button>
+
+      <div class="submit-box">
+        <button class="btn btn-submit" onclick="finishExam('COMPLETED', 'Submitted by Candidate')">✅ Submit Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BIG EXAM BLOCK WARNING POPUP -->
+  <div id="block-modal">
+    <div class="block-card">
+      <div class="block-icon">🚫⚠️</div>
+      <div class="block-title">EXAM BLOCKED (परीक्षा रद्द / लॉक)</div>
+      <div class="block-reason" id="block-reason-text">
+        अनुचित गतिविधि पाई गई है!
+      </div>
+      <p class="block-desc">
+        AI Proctoring नियमों के उल्लंघन के कारण आपका ऑनलाइन टेस्ट तुरंत प्रभाव से <strong>BLOCK</strong> कर दिया गया है और आपकी उत्तर पुस्तिका सर्वर पर <strong>LOCK</strong> हो गई है।<br>
+        पुनः परीक्षा देने के लिए केवल <strong>Master Admin</strong> ही आपका टेस्ट Reset कर सकते हैं।
+      </p>
+      <button onclick="location.href='/login.html?reg=' + encodeURIComponent(reg_no)" style="background:#dc2626; color:#fff; border:none; padding:12px 28px; font-size:16px; font-weight:700; border-radius:6px; cursor:pointer;">
+        डैशबोर्ड पर वापस जाएं
+      </button>
     </div>
   </div>
 
   <script>
     const qsParams = new URLSearchParams(location.search);
     const reg_no = qsParams.get('reg'), dob = qsParams.get('dob');
-    let questions = [], answers = {}, idx = 0, timeLeft = 1800, submitted = false;
+    let questions = [], answers = {}, qStatus = {}, idx = 0, timeLeft = 1800, submitted = false;
     let faceMissingSec = 0, noiseStrikes = 0, noiseCooldown = false;
+    let cocoModel = null;
 
-    async function startCBT() {
+    // Page load hote hi candidate & questions verify karein, lekin Instructions screen dikhayein
+    async function initPortal() {
       if (!reg_no || !dob) { alert('अमान्य एक्सेस!'); location.href = '/login.html'; return; }
       const res = await fetch('/api/exam/start', {
         method: 'POST',
@@ -77,15 +236,23 @@
         body: JSON.stringify({ reg_no, dob })
       });
       const d = await res.json();
-      if (!res.ok) { alert(d.error); location.href = '/login.html'; return; }
+      if (!res.ok) { alert(d.error || 'परीक्षा उपलब्ध नहीं है या पहले से LOCKED है।'); location.href = '/login.html'; return; }
 
-      questions = d.questions;
+      questions = d.questions || [];
+      questions.forEach(q => { qStatus[q.id] = 'not_visited'; });
       timeLeft = (d.duration || 30) * 60;
-      document.getElementById('ex-title').textContent = d.exam_title || 'AI Proctored CBT';
+      document.getElementById('ex-title').textContent = (d.exam_title || 'AI Proctored CBT') + ' — VETRI e-Learning';
       document.getElementById('ex-cand').textContent = `${d.candidate.full_name} (${d.candidate.reg_no})`;
       document.getElementById('q-total').textContent = questions.length;
+    }
 
-      await initProctoring();
+    async function beginExamAfterInstructions() {
+      if (!questions.length) { alert('प्रश्न लोड नहीं हुए हैं, कृपया पुनः प्रयास करें।'); return; }
+      const ok = await initProctoring();
+      if (!ok) return;
+
+      document.getElementById('instruction-screen').style.display = 'none';
+      document.getElementById('exam-area').style.display = 'flex';
       renderQ();
       setInterval(tickTimer, 1000);
     }
@@ -96,45 +263,80 @@
         const video = document.getElementById('cam');
         video.srcObject = stream;
 
-        // 1. Face / Presence Detection (Browser FaceDetector + Motion/Frame check fallback)
+        // Load AI Object & Person Detection Model (Mobile + Face presence)
+        const statusEl = document.getElementById('proctor-msg');
+        statusEl.textContent = '🔄 AI Camera Model लोड हो रहा है...';
+        try {
+          cocoModel = await cocoSsd.load();
+          statusEl.textContent = '🟢 AI कैमरा व माइक निगरानी सक्रिय';
+        } catch (e) {
+          statusEl.textContent = '🟢 कैमरा व माइक निगरानी सक्रिय';
+        }
+
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         const detector = ('FaceDetector' in window) ? new FaceDetector({ fastMode: true }) : null;
 
+        // 1. Face (5 min = 300 sec) + Mobile Phone Detection Loop
         setInterval(async () => {
           if (submitted || video.readyState < 2) return;
-          let facePresent = false;
-          if (detector) {
+          let faceOrPersonPresent = false;
+          let mobileDetected = false;
+
+          if (cocoModel) {
             try {
-              const faces = await detector.detect(video);
-              facePresent = faces.length > 0;
-            } catch (e) { facePresent = true; }
-          } else {
-            canvas.width = 64; canvas.height = 48;
-            ctx.drawImage(video, 0, 0, 64, 48);
-            const frame = ctx.getImageData(0, 0, 64, 48).data;
-            let brightness = 0;
-            for (let i = 0; i < frame.length; i += 4) brightness += (frame[i] + frame[i+1] + frame[i+2]) / 3;
-            facePresent = (brightness / (64 * 48)) > 22; // Detects covered/dark/away camera
+              const preds = await cocoModel.detect(video);
+              preds.forEach(p => {
+                if (p.class === 'person' && p.score > 0.45) faceOrPersonPresent = true;
+                if (p.class === 'cell phone' && p.score > 0.45) mobileDetected = true;
+              });
+            } catch (e) {}
           }
 
-          const statusEl = document.getElementById('proctor-msg');
-          if (!facePresent) {
+          // Fallback face detector if cocoModel didn't detect person
+          if (!faceOrPersonPresent) {
+            if (detector) {
+              try {
+                const faces = await detector.detect(video);
+                faceOrPersonPresent = faces.length > 0;
+              } catch (e) {}
+            } else if (!cocoModel) {
+              canvas.width = 64; canvas.height = 48;
+              ctx.drawImage(video, 0, 0, 64, 48);
+              const frame = ctx.getImageData(0, 0, 64, 48).data;
+              let brightness = 0;
+              for (let i = 0; i < frame.length; i += 4) brightness += (frame[i] + frame[i+1] + frame[i+2]) / 3;
+              faceOrPersonPresent = (brightness / (64 * 48)) > 22;
+            }
+          }
+
+          // RULE A: Camera ke samne Mobile dikhe toh turant BIG BLOCK POPUP
+          if (mobileDetected) {
+            blockExamWithPopup('चेतावनी: कैमरे के सामने मोबाइल फोन (Mobile Phone) पाया गया है!');
+            return;
+          }
+
+          // RULE B: 5 Minute (300 seconds) tak face na dikhe toh BIG BLOCK POPUP
+          const warnBanner = document.getElementById('live-warning-banner');
+          if (!faceOrPersonPresent) {
             faceMissingSec++;
             statusEl.className = 'proctor-status proctor-warn';
-            statusEl.textContent = `⚠️ चेहरा नहीं दिख रहा! (${faceMissingSec}/8 सेकंड)`;
-            if (faceMissingSec >= 8) {
-              alert('⚠️ 8 सेकंड तक चेहरा गायब रहने के कारण परीक्षा Auto-Submit की जा रही है!');
-              finishExam('COMPLETED');
+            statusEl.textContent = `⚠️ चेहरा नहीं दिख रहा! (${faceMissingSec}/300s)`;
+            warnBanner.style.display = 'block';
+            warnBanner.textContent = `⚠️ चेतावनी: कैमरे के सामने आपका चेहरा नहीं दिख रहा है! (${faceMissingSec} / 300 सेकंड के बाद परीक्षा BLOCK हो जाएगी)`;
+
+            if (faceMissingSec >= 300) {
+              blockExamWithPopup('चेतावनी: लगातार 5 मिनट (300 सेकंड) तक कैमरे के सामने आपका चेहरा नहीं दिखा!');
             }
           } else {
             faceMissingSec = 0;
+            warnBanner.style.display = 'none';
             statusEl.className = 'proctor-status';
-            statusEl.textContent = `🟢 निगरानी सक्रिय | Noise Warnings: ${noiseStrikes}/3`;
+            statusEl.textContent = `🟢 AI निगरानी सक्रिय | Noise: ${noiseStrikes}/3`;
           }
         }, 1000);
 
-        // 2. Microphone Noise / Talking Detection (3 Strikes = Test Lock)
+        // 2. Microphone Noise / Talking Detection (3 Strikes = Big Block Popup)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const analyser = audioCtx.createAnalyser();
         audioCtx.createMediaStreamSource(stream).connect(analyser);
@@ -149,44 +351,94 @@
             noiseCooldown = true;
             setTimeout(() => { noiseCooldown = false; }, 3500);
             if (noiseStrikes >= 3) {
-              alert('🚫 3 बार आवाज़/बातचीत पाए जाने के कारण आपका टेस्ट LOCK कर दिया गया है!');
-              finishExam('LOCKED');
+              blockExamWithPopup('चेतावनी: 3 बार आवाज़/बातचीत पाए जाने के कारण आपका टेस्ट LOCK कर दिया गया है!');
             } else {
               alert(`⚠️ चेतावनी (${noiseStrikes}/3): परीक्षा के दौरान बोलना या शोर करना वर्जित है!`);
             }
           }
         }, 600);
+
+        return true;
       } catch (err) {
         alert('परीक्षा देने के लिए कैमरा और माइक्रोफोन की अनुमति (Allow) अनिवार्य है!');
-        location.href = '/login.html';
+        return false;
       }
+    }
+
+    async function blockExamWithPopup(reasonText) {
+      if (submitted) return;
+      submitted = true;
+      document.getElementById('live-warning-banner').style.display = 'none';
+      document.getElementById('block-reason-text').textContent = reasonText;
+      document.getElementById('block-modal').style.display = 'flex';
+
+      // Backend par test ko LOCKED mark karein
+      await fetch('/api/exam/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no, answers, status: 'LOCKED', reason: reasonText })
+      });
     }
 
     function renderQ() {
       if (!questions.length) return;
       const q = questions[idx];
+      if (qStatus[q.id] === 'not_visited') qStatus[q.id] = 'not_answered';
+
       document.getElementById('q-num').textContent = idx + 1;
       document.getElementById('q-marks').textContent = `सही: +${q.marks} | गलत: -${q.negative_marks}`;
       document.getElementById('q-text').textContent = q.question_text;
+
       const opts = [['A', q.opt_a], ['B', q.opt_b], ['C', q.opt_c], ['D', q.opt_d]];
       document.getElementById('options-box').innerHTML = opts.map(([k, v]) => `
         <label class="opt-label">
-          <input type="radio" name="opt" value="${k}" ${answers[q.id] === k ? 'checked' : ''} onchange="answers[${q.id}]='${k}'; renderPalette();">
+          <input type="radio" name="opt" value="${k}" ${answers[q.id] === k ? 'checked' : ''} onchange="answers[${q.id}]='${k}';">
           <strong>(${k})</strong> ${v}
         </label>
       `).join('');
       renderPalette();
     }
 
-    function renderPalette() {
-      document.getElementById('palette').innerHTML = questions.map((q, i) => `
-        <button class="p-btn ${answers[q.id] ? 'answered' : ''} ${i === idx ? 'current' : ''}" onclick="idx=${i};renderQ();">${i + 1}</button>
-      `).join('');
+    function saveAndNext() {
+      const q = questions[idx];
+      qStatus[q.id] = answers[q.id] ? 'answered' : 'not_answered';
+      if (idx < questions.length - 1) { idx++; renderQ(); }
+      else { renderPalette(); }
     }
 
-    function nextQ() { if (idx < questions.length - 1) { idx++; renderQ(); } }
+    function markForReview() {
+      const q = questions[idx];
+      qStatus[q.id] = 'marked';
+      if (idx < questions.length - 1) { idx++; renderQ(); }
+      else { renderPalette(); }
+    }
+
     function prevQ() { if (idx > 0) { idx--; renderQ(); } }
-    function clearResp() { delete answers[questions[idx].id]; renderQ(); }
+
+    function clearResp() {
+      const q = questions[idx];
+      delete answers[q.id];
+      qStatus[q.id] = 'not_answered';
+      renderQ();
+    }
+
+    function renderPalette() {
+      let ans = 0, notAns = 0, notVis = 0, mark = 0;
+      document.getElementById('palette').innerHTML = questions.map((q, i) => {
+        const st = qStatus[q.id] || 'not_visited';
+        let cls = '';
+        if (st === 'answered') { cls = 'answered'; ans++; }
+        else if (st === 'not_answered') { cls = 'not-answered'; notAns++; }
+        else if (st === 'marked') { cls = 'marked'; mark++; }
+        else { notVis++; }
+        return `<button class="p-btn ${cls} ${i === idx ? 'current' : ''}" onclick="idx=${i};renderQ();">${i + 1}</button>`;
+      }).join('');
+
+      document.getElementById('cnt-ans').textContent = ans;
+      document.getElementById('cnt-notans').textContent = notAns;
+      document.getElementById('cnt-notvis').textContent = notVis;
+      document.getElementById('cnt-mark').textContent = mark;
+    }
 
     function tickTimer() {
       if (submitted) return;
@@ -194,23 +446,25 @@
       const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
       const s = String(timeLeft % 60).padStart(2, '0');
       document.getElementById('timer').textContent = `${m}:${s}`;
-      if (timeLeft <= 0) finishExam('COMPLETED');
+      if (timeLeft <= 0) finishExam('COMPLETED', 'Time Over');
     }
 
-    async function finishExam(status) {
+    async function finishExam(status, reason = '') {
       if (submitted) return;
+      if (status === 'COMPLETED' && reason === 'Submitted by Candidate') {
+        if (!confirm('Kya aap waqai exam final submit karna chahte hain?')) return;
+      }
       submitted = true;
-      const res = await fetch('/api/exam/submit', {
+      await fetch('/api/exam/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no, answers, status })
+        body: JSON.stringify({ reg_no, answers, status, reason })
       });
-      const out = await res.json();
       alert(`परीक्षा समाप्त (${status})! आपका स्कोर सुरक्षित कर लिया गया है।`);
       location.href = '/login.html?reg=' + encodeURIComponent(reg_no);
     }
 
-    startCBT();
+    initPortal();
   </script>
 </body>
 </html>
