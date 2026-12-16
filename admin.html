@@ -213,7 +213,7 @@
       <div id="t-pages" class="panel">
         <h3>वेबसाइट पेजों की सामग्री संपादित करें</h3>
         <select id="p-slug" onchange="loadSelectedPage()">
-          <option value="about">आयोग का परिचय (about)</option>
+          <option value="about">संस्था का परिचय (about)</option>
           <option value="calendar">परीक्षा कैलेंडर (calendar)</option>
           <option value="syllabus">पाठ्यक्रम (syllabus)</option>
           <option value="contact">संपर्क करें (contact)</option>
@@ -355,7 +355,6 @@
       loadAll();
     }
 
-    // नया Test Reset फ़ंक्शन (Status = PENDING, Score = 0, Result Unpublished, Exam Allowed = 1)
     async function resetCandidateTest(id, regNo) {
       if (!confirm(`क्या आप वाकई ${regNo} का टेस्ट Reset करना चाहते हैं?\nइससे Status अनलॉक (PENDING) हो जाएगा और Score 0 हो जाएगा।`)) return;
       const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
