@@ -233,7 +233,6 @@
         ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID (' + (currentCand.payment_gateway || 'Verified') + ')</span>'
         : '<span style="color:#dc2626;font-weight:bold;">❌ PENDING</span>';
 
-      // Populate Payment Data respecting Admin ON/OFF Toggles
       document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
       document.getElementById('qr-fee-txt').textContent = '₹' + currentCand.fee_amount;
 
@@ -284,7 +283,6 @@
         document.getElementById('no-pay-method-msg').style.display = (!payuOn && !rzpOn && !qrOn && !bankOn) ? 'block' : 'none';
       }
 
-      // Populate Admit Card Data
       if (currentCand.admit_card_issued) {
         document.getElementById('admit-ready-wrap').style.display = 'block';
         document.getElementById('admit-pending-msg').style.display = 'none';
@@ -304,7 +302,6 @@
         document.getElementById('admit-pending-msg').style.display = 'block';
       }
 
-      // Populate Exam Data
       const examArea = document.getElementById('exam-action-area');
       if (currentCand.result_published) {
         examArea.innerHTML = `<p style="font-size:16px;color:#16a34a;font-weight:bold;">🏆 आपका परीक्षा परिणाम घोषित हो चुका है! प्राप्तांक (Score): ${currentCand.exam_score}</p>`;
