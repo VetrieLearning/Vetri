@@ -11,15 +11,11 @@
     body { font-family: 'Noto Sans Devanagari', 'Roboto', sans-serif; color: var(--text); background: #eef2f6; line-height: 1.5; }
     a { text-decoration: none; color: inherit; }
 
-    /* Jab tak database se latest data load ho raha ho, tab tak purana content flash na ho */
-    #app-wrapper { opacity: 0; transition: opacity 0.2s ease-in; }
-    #app-wrapper.ready { opacity: 1; }
-
     .top-bar { background: #07284a; color: #fff; font-size: 13px; padding: 6px 5%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     .top-bar-controls button { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 3px 9px; cursor: pointer; border-radius: 3px; font-size: 12px; margin-left: 4px; }
     .admin-btn { background: var(--secondary) !important; border: none !important; font-weight: bold; }
 
-    .main-header { background: #fff; padding: 15px 5%; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--secondary); gap: 15px; min-height: 105px; }
+    .main-header { background: #fff; padding: 15px 5%; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--secondary); gap: 15px; min-height: 95px; }
     .header-left { display: flex; align-items: center; gap: 15px; }
     .header-left img, .header-right img { max-height: 75px; width: auto; max-width: 240px; object-fit: contain; }
     .site-titles h1 { color: var(--primary); font-size: 24px; font-weight: 700; line-height: 1.2; }
@@ -31,7 +27,7 @@
     nav ul li a { display: block; color: #fff; padding: 12px 15px; font-size: 14px; font-weight: 600; border-right: 1px solid rgba(255,255,255,0.1); transition: 0.2s; cursor: pointer; }
     nav ul li a:hover, nav ul li a.active { background: var(--secondary); }
 
-    .hero-slider { position: relative; width: 100%; height: 300px; overflow: hidden; background: #1a2a3a; }
+    .hero-slider { position: relative; width: 100%; height: 300px; overflow: hidden; background: #1a2a3a; display: none; }
     .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
     .slide.active { opacity: 1; }
     .slide img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.75); }
@@ -89,179 +85,188 @@
 </head>
 <body>
 
-  <div id="app-wrapper">
-    <div class="top-bar">
-      <div>आधिकारिक ऑनलाइन भर्ती एवं परीक्षा पोर्टल</div>
-      <div class="top-bar-controls">
-        <a href="/apply.html"><button style="background:#16a34a;border:none;font-weight:bold;">📝 ऑनलाइन आवेदन</button></a>
-        <a href="/login.html"><button style="background:#2563eb;border:none;font-weight:bold;">🎓 कैंडिडेट लॉगिन</button></a>
-        <a href="/admin.html"><button class="admin-btn">🔐 Admin Login</button></a>
-      </div>
+  <div class="top-bar">
+    <div>आधिकारिक ऑनलाइन भर्ती एवं परीक्षा पोर्टल</div>
+    <div class="top-bar-controls">
+      <a href="/apply.html"><button style="background:#16a34a;border:none;font-weight:bold;">📝 ऑनलाइन आवेदन</button></a>
+      <a href="/login.html"><button style="background:#2563eb;border:none;font-weight:bold;">🎓 कैंडिडेट लॉगिन</button></a>
+      <a href="/admin.html"><button class="admin-btn">🔐 Admin Login</button></a>
     </div>
-
-    <header class="main-header">
-      <div class="header-left">
-        <img id="logo-left" src="" alt="Logo" style="display:none;">
-        <div class="site-titles">
-          <h1 id="title-hi"></h1>
-          <h2 id="title-en"></h2>
-          <p id="subtitle"></p>
-        </div>
-      </div>
-      <div class="header-right">
-        <img id="logo-right" src="" alt="Right Logo" style="display:none;">
-      </div>
-    </header>
-
-    <nav>
-      <ul>
-        <li><a onclick="showHome()" class="active">मुख्य पृष्ठ (Home)</a></li>
-        <li><a onclick="openPage('about')">संस्था का परिचय</a></li>
-        <li><a href="/apply.html" style="background:#16a34a;">ऑनलाइन आवेदन (Apply)</a></li>
-        <li><a href="/login.html">कैंडिडेट लॉगिन / प्रवेश पत्र</a></li>
-        <li><a onclick="openPage('calendar')">परीक्षा कैलेंडर</a></li>
-        <li><a onclick="openPage('syllabus')">पाठ्यक्रम (Syllabus)</a></li>
-        <li><a onclick="filterTab('result')">चयन परिणाम</a></li>
-        <li><a onclick="openPage('contact')">संपर्क करें</a></li>
-      </ul>
-    </nav>
-
-    <div class="hero-slider" id="hero-slider"></div>
-
-    <div class="ticker-wrap">
-      <div class="ticker-label">ताज़ा सूचना (FLASH)</div>
-      <div class="ticker-content" id="ticker-text"></div>
-    </div>
-
-    <div class="container">
-      <div id="dynamic-page-view" class="card">
-        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
-          <span id="page-view-title">शीर्षक</span>
-          <button onclick="showHome()" style="background:#fff;color:#0b3c6d;border:none;padding:4px 10px;border-radius:3px;cursor:pointer;font-weight:bold;">← मुख्य पृष्ठ</button>
-        </div>
-        <div class="card-body" id="page-view-content" style="font-size:15px; line-height:1.8;"></div>
-      </div>
-
-      <div class="grid-3" id="home-grid">
-        <div>
-          <div class="card">
-            <div class="card-header">महत्वपूर्ण लिंक (Important Links)</div>
-            <div class="card-body" style="padding: 5px 15px;">
-              <ul class="quick-links">
-                <li><a href="/apply.html" style="color:#16a34a;">➤ नया ऑनलाइन आवेदन (Apply Online)</a></li>
-                <li><a href="/login.html">➤ शुल्क भुगतान (Fee Payment)</a></li>
-                <li><a href="/login.html">➤ प्रवेश पत्र डाउनलोड (Admit Card)</a></li>
-                <li><a href="/login.html">➤ ऑनलाइन परीक्षा (Start CBT Exam)</a></li>
-                <li><a onclick="openPage('calendar')" style="cursor:pointer;">➤ वार्षिक परीक्षा कैलेंडर</a></li>
-                <li><a href="/admin.html">➤ विभागीय लॉगिन (Admin Panel)</a></li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">हेल्पडेस्क (Helpdesk)</div>
-            <div class="card-body" style="font-size:13.5px;">
-              <p><strong>📞 हेल्पलाइन:</strong> <span id="side-helpline"></span></p>
-              <p style="margin-top:6px;"><strong>✉️ ईमेल:</strong> <span id="side-email"></span></p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="card">
-            <div class="card-header">सूचना पट्ट / विज्ञप्ति (Notice Board)</div>
-            <div class="tabs">
-              <button class="tab-btn active" onclick="renderNotices('all', this)">सभी सूचनाएं</button>
-              <button class="tab-btn" onclick="renderNotices('notice', this)">विज्ञप्ति</button>
-              <button class="tab-btn" onclick="renderNotices('advertisement', this)">विज्ञापन</button>
-              <button class="tab-btn" onclick="renderNotices('admit_card', this)">प्रवेश पत्र</button>
-              <button class="tab-btn" onclick="renderNotices('result', this)">परिणाम</button>
-            </div>
-            <ul class="notice-list" id="notice-list"></ul>
-          </div>
-        </div>
-
-        <div>
-          <div class="card">
-            <div class="card-header">अध्यक्ष संदेश (Message)</div>
-            <div class="card-body profile-box">
-              <img id="official-photo" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Chairman">
-              <h4 id="official-name"></h4>
-              <span id="official-designation"></span>
-              <p id="official-message"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <footer>
-      <div class="footer-grid">
-        <div><h3>संस्था का पता</h3><p id="footer-address"></p></div>
-        <div>
-          <h3>त्वरित लिंक</h3>
-          <p><a href="/apply.html">• ऑनलाइन आवेदन</a></p>
-          <p><a href="/login.html">• कैंडिडेट डैशबोर्ड</a></p>
-          <p><a href="/admin.html">• एडमिन लॉगिन</a></p>
-        </div>
-        <div>
-          <h3>संपर्क जानकारी</h3>
-          <p>हेल्पलाइन: <span id="footer-helpline"></span></p>
-          <p>ईमेल: <span id="footer-email"></span></p>
-        </div>
-      </div>
-      <div class="footer-bottom" id="footer-text"></div>
-    </footer>
   </div>
+
+  <header class="main-header">
+    <div class="header-left">
+      <img id="logo-left" src="" alt="Logo" style="display:none;">
+      <div class="site-titles">
+        <h1 id="title-hi">VETRI e-Learning</h1>
+        <h2 id="title-en">VETRI E-LEARNING PORTAL</h2>
+        <p id="subtitle"></p>
+      </div>
+    </div>
+    <div class="header-right">
+      <img id="logo-right" src="" alt="Right Logo" style="display:none;">
+    </div>
+  </header>
+
+  <nav>
+    <ul>
+      <li><a onclick="showHome()" class="active">मुख्य पृष्ठ (Home)</a></li>
+      <li><a onclick="openPage('about')">संस्था का परिचय</a></li>
+      <li><a href="/apply.html" style="background:#16a34a;">ऑनलाइन आवेदन (Apply)</a></li>
+      <li><a href="/login.html">कैंडिडेट लॉगिन / प्रवेश पत्र</a></li>
+      <li><a onclick="openPage('calendar')">परीक्षा कैलेंडर</a></li>
+      <li><a onclick="openPage('syllabus')">पाठ्यक्रम (Syllabus)</a></li>
+      <li><a onclick="filterTab('result')">चयन परिणाम</a></li>
+      <li><a onclick="openPage('contact')">संपर्क करें</a></li>
+    </ul>
+  </nav>
+
+  <div class="hero-slider" id="hero-slider"></div>
+
+  <div class="ticker-wrap">
+    <div class="ticker-label">ताज़ा सूचना (FLASH)</div>
+    <div class="ticker-content" id="ticker-text"></div>
+  </div>
+
+  <div class="container">
+    <div id="dynamic-page-view" class="card">
+      <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+        <span id="page-view-title">शीर्षक</span>
+        <button onclick="showHome()" style="background:#fff;color:#0b3c6d;border:none;padding:4px 10px;border-radius:3px;cursor:pointer;font-weight:bold;">← मुख्य पृष्ठ</button>
+      </div>
+      <div class="card-body" id="page-view-content" style="font-size:15px; line-height:1.8;"></div>
+    </div>
+
+    <div class="grid-3" id="home-grid">
+      <div>
+        <div class="card">
+          <div class="card-header">महत्वपूर्ण लिंक (Important Links)</div>
+          <div class="card-body" style="padding: 5px 15px;">
+            <ul class="quick-links">
+              <li><a href="/apply.html" style="color:#16a34a;">➤ नया ऑनलाइन आवेदन (Apply Online)</a></li>
+              <li><a href="/login.html">➤ शुल्क भुगतान (Fee Payment)</a></li>
+              <li><a href="/login.html">➤ प्रवेश पत्र डाउनलोड (Admit Card)</a></li>
+              <li><a href="/login.html">➤ ऑनलाइन परीक्षा (Start CBT Exam)</a></li>
+              <li><a onclick="openPage('calendar')" style="cursor:pointer;">➤ वार्षिक परीक्षा कैलेंडर</a></li>
+              <li><a href="/admin.html">➤ विभागीय लॉगिन (Admin Panel)</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">हेल्पडेस्क (Helpdesk)</div>
+          <div class="card-body" style="font-size:13.5px;">
+            <p><strong>📞 हेल्पलाइन:</strong> <span id="side-helpline"></span></p>
+            <p style="margin-top:6px;"><strong>✉️ ईमेल:</strong> <span id="side-email"></span></p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-header">सूचना पट्ट / विज्ञप्ति (Notice Board)</div>
+          <div class="tabs">
+            <button class="tab-btn active" onclick="renderNotices('all', this)">सभी सूचनाएं</button>
+            <button class="tab-btn" onclick="renderNotices('notice', this)">विज्ञप्ति</button>
+            <button class="tab-btn" onclick="renderNotices('advertisement', this)">विज्ञापन</button>
+            <button class="tab-btn" onclick="renderNotices('admit_card', this)">प्रवेश पत्र</button>
+            <button class="tab-btn" onclick="renderNotices('result', this)">परिणाम</button>
+          </div>
+          <ul class="notice-list" id="notice-list"></ul>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-header">अध्यक्ष संदेश (Message)</div>
+          <div class="card-body profile-box">
+            <img id="official-photo" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Chairman">
+            <h4 id="official-name"></h4>
+            <span id="official-designation"></span>
+            <p id="official-message"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-grid">
+      <div><h3>संस्था का पता</h3><p id="footer-address"></p></div>
+      <div>
+        <h3>त्वरित लिंक</h3>
+        <p><a href="/apply.html">• ऑनलाइन आवेदन</a></p>
+        <p><a href="/login.html">• कैंडिडेट डैशबोर्ड</a></p>
+        <p><a href="/admin.html">• एडमिन लॉगिन</a></p>
+      </div>
+      <div>
+        <h3>संपर्क जानकारी</h3>
+        <p>हेल्पलाइन: <span id="footer-helpline"></span></p>
+        <p>ईमेल: <span id="footer-email"></span></p>
+      </div>
+    </div>
+    <div class="footer-bottom" id="footer-text"></div>
+  </footer>
 
   <script>
     let siteData = { settings: {}, notices: [], banners: [], pages: [] };
     let currentSlide = 0;
+    let slideInterval = null;
+
+    function applyDataToDOM(data) {
+      if (!data) return;
+      siteData = data;
+      const s = siteData.settings || {};
+
+      document.getElementById('title-hi').textContent = s.site_title_hi || 'VETRI e-Learning';
+      document.title = (s.site_title_hi || 'VETRI e-Learning') + ' | Official Portal';
+      document.getElementById('title-en').textContent = s.site_title_en || 'VETRI E-LEARNING PORTAL';
+      document.getElementById('subtitle').textContent = s.site_subtitle || '';
+
+      if (s.logo_url) {
+        const leftLogo = document.getElementById('logo-left');
+        leftLogo.src = s.logo_url;
+        leftLogo.style.display = 'block';
+      }
+      if (s.right_logo_url) {
+        const rightLogo = document.getElementById('logo-right');
+        rightLogo.src = s.right_logo_url;
+        rightLogo.style.display = 'block';
+      }
+
+      document.getElementById('ticker-text').textContent = s.ticker_text || '';
+      document.getElementById('official-name').textContent = s.official_name || '';
+      document.getElementById('official-designation').textContent = s.official_designation || '';
+      if (s.official_photo) document.getElementById('official-photo').src = s.official_photo;
+      document.getElementById('official-message').textContent = s.official_message ? `"${s.official_message}"` : '';
+      if (s.helpline) { document.getElementById('side-helpline').textContent = s.helpline; document.getElementById('footer-helpline').textContent = s.helpline; }
+      if (s.email) { document.getElementById('side-email').textContent = s.email; document.getElementById('footer-email').textContent = s.email; }
+      if (s.address) document.getElementById('footer-address').textContent = s.address;
+      if (s.footer_text) document.getElementById('footer-text').textContent = s.footer_text;
+
+      renderBanners();
+      renderNotices('all');
+    }
 
     async function loadSiteData() {
       try {
-        const res = await fetch('/api/site-data?t=' + Date.now(), { cache: 'no-store' });
-        siteData = await res.json();
-        const s = siteData.settings || {};
+        const cached = localStorage.getItem('vetri_site_cache');
+        if (cached) applyDataToDOM(JSON.parse(cached));
+      } catch (e) {}
 
-        document.getElementById('title-hi').textContent = s.site_title_hi || 'VETRI e-Learning';
-        document.title = (s.site_title_hi || 'VETRI e-Learning') + ' | Official Portal';
-        document.getElementById('title-en').textContent = s.site_title_en || 'VETRI E-LEARNING PORTAL';
-        document.getElementById('subtitle').textContent = s.site_subtitle || '';
-
-        if (s.logo_url) {
-          const leftLogo = document.getElementById('logo-left');
-          leftLogo.src = s.logo_url;
-          leftLogo.style.display = 'block';
-        }
-        if (s.right_logo_url) {
-          const rightLogo = document.getElementById('logo-right');
-          rightLogo.src = s.right_logo_url;
-          rightLogo.style.display = 'block';
-        }
-
-        document.getElementById('ticker-text').textContent = s.ticker_text || '';
-        document.getElementById('official-name').textContent = s.official_name || '';
-        document.getElementById('official-designation').textContent = s.official_designation || '';
-        if (s.official_photo) document.getElementById('official-photo').src = s.official_photo;
-        document.getElementById('official-message').textContent = s.official_message ? `"${s.official_message}"` : '';
-        if (s.helpline) { document.getElementById('side-helpline').textContent = s.helpline; document.getElementById('footer-helpline').textContent = s.helpline; }
-        if (s.email) { document.getElementById('side-email').textContent = s.email; document.getElementById('footer-email').textContent = s.email; }
-        if (s.address) document.getElementById('footer-address').textContent = s.address;
-        if (s.footer_text) document.getElementById('footer-text').textContent = s.footer_text;
-
-        renderBanners();
-        renderNotices('all');
+      try {
+        const res = await fetch('/api/site-data', { cache: 'no-store' });
+        const freshData = await res.json();
+        applyDataToDOM(freshData);
+        localStorage.setItem('vetri_site_cache', JSON.stringify(freshData));
       } catch (e) {
         console.error(e);
-      } finally {
-        document.getElementById('app-wrapper').classList.add('ready');
       }
     }
 
     function renderBanners() {
       const slider = document.getElementById('hero-slider');
-      if (!siteData.banners.length) {
+      if (!siteData.banners || !siteData.banners.length) {
         slider.style.display = 'none';
         return;
       }
@@ -273,9 +278,12 @@
         </div>
       `).join('');
 
+      if (slideInterval) clearInterval(slideInterval);
       if (siteData.banners.length > 1) {
-        setInterval(() => {
+        currentSlide = 0;
+        slideInterval = setInterval(() => {
           const slides = document.querySelectorAll('.slide');
+          if (!slides.length) return;
           slides[currentSlide].classList.remove('active');
           currentSlide = (currentSlide + 1) % slides.length;
           slides[currentSlide].classList.add('active');
@@ -289,7 +297,8 @@
         btnElement.classList.add('active');
       }
       const list = document.getElementById('notice-list');
-      const filtered = filter === 'all' ? siteData.notices : siteData.notices.filter(n => n.category === filter);
+      const notices = siteData.notices || [];
+      const filtered = filter === 'all' ? notices : notices.filter(n => n.category === filter);
       if (!filtered.length) { list.innerHTML = '<li class="notice-item">कोई सूचना उपलब्ध नहीं है।</li>'; return; }
 
       list.innerHTML = filtered.map(n => `
@@ -313,7 +322,7 @@
     }
 
     function openPage(slug) {
-      const page = siteData.pages.find(p => p.slug === slug);
+      const page = (siteData.pages || []).find(p => p.slug === slug);
       document.getElementById('home-grid').style.display = 'none';
       document.getElementById('dynamic-page-view').style.display = 'block';
       document.getElementById('page-view-title').textContent = page ? page.title : slug.toUpperCase();
