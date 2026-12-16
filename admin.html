@@ -54,6 +54,8 @@
     .search-group select { margin-bottom: 0; max-width: 190px; background: #fff; }
     .io-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .count-badge { background: #e2e8f0; color: #0f172a; padding: 5px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; }
+
+    .cms-tools { background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -81,7 +83,7 @@
         <button onclick="switchTab('t-cands', this)">3. अभ्यर्थी, एडमिट कार्ड व रिजल्ट</button>
         <button onclick="switchTab('t-exam', this)">4. परीक्षा प्रश्न बैंक (CBT)</button>
         <button onclick="switchTab('t-notices', this)">5. नोटिस बोर्ड व बैनर</button>
-        <button onclick="switchTab('t-pages', this)">6. पेजों का कंटेंट (CMS)</button>
+        <button onclick="switchTab('t-pages', this)">6. पेजों का कंटेंट, Upload व Link (CMS)</button>
       </div>
 
       <!-- TAB 1: BRANDING, LOGOS & OFFICIAL PHOTO UPLOAD -->
@@ -316,17 +318,53 @@
         </table>
       </div>
 
-      <!-- TAB 6: CMS PAGES -->
+      <!-- TAB 6: CMS PAGES (WRITE TEXT + UPLOAD FILE/IMAGE/PDF + DIRECT LINK) -->
       <div id="t-pages" class="panel">
-        <h3>वेबसाइट पेजों की सामग्री संपादित करें</h3>
-        <select id="p-slug" onchange="loadSelectedPage()">
-          <option value="about">संस्था का परिचय (about)</option>
-          <option value="calendar">परीक्षा कैलेंडर (calendar)</option>
-          <option value="syllabus">पाठ्यक्रम (syllabus)</option>
-          <option value="contact">संपर्क करें (contact)</option>
-        </select>
-        <label>शीर्षक</label><input id="p-title">
-        <label>सामग्री (HTML / Text)</label><textarea id="p-content" rows="7"></textarea>
+        <h3>मेनू पेजों की सामग्री लिखें, फ़ाइल/फ़ोटो अपलोड करें या डायरेक्ट लिंक जोड़ें</h3>
+        <div class="form-grid">
+          <div>
+            <label>1. मेनू पेज चुनें</label>
+            <select id="p-slug" onchange="loadSelectedPage()">
+              <option value="about">संस्था का परिचय (about)</option>
+              <option value="calendar">परीक्षा कैलेंडर (calendar)</option>
+              <option value="syllabus">पाठ्यक्रम (syllabus)</option>
+              <option value="result">चयन परिणाम (result)</option>
+              <option value="contact">संपर्क करें (contact)</option>
+            </select>
+          </div>
+          <div>
+            <label>2. पेज का शीर्षक (Heading)</label>
+            <input id="p-title" placeholder="जैसे: पाठ्यक्रम (Syllabus 2026-27)">
+          </div>
+          <div>
+            <label>3. डायरेक्ट लिंक (Optional — यदि क्लिक करने पर सीधे यह लिंक खुले)</label>
+            <input id="p-redirect-link" placeholder="जैसे: https://... (खाली छोड़ें यदि नीचे सामग्री दिखानी हो)">
+          </div>
+        </div>
+
+        <div class="cms-tools">
+          <strong style="display:block;margin-bottom:8px;color:#0b3c6d;font-size:13.5px;">📎 इस पेज में फ़ोटो, PDF या क्लिक करने योग्य लिंक जोड़ें:</strong>
+          <div class="form-grid">
+            <div>
+              <label>फ़ोटो / नोटिस इमेज अपलोड करें (पेज में सीधे दिखेगी)</label>
+              <input type="file" accept="image/*" onchange="insertPageImage(this)">
+            </div>
+            <div>
+              <label>PDF / डॉक्यूमेंट फ़ाइल अपलोड करें (Download बटन बनेगा)</label>
+              <input type="file" accept=".pdf,.doc,.docx" onchange="insertPagePDF(this)">
+            </div>
+            <div>
+              <label>कोई बाहरी लिंक बटन जोड़ें (URL पेस्ट करें)</label>
+              <div style="display:flex;gap:6px;">
+                <input id="p-ext-url" placeholder="https://..." style="margin-bottom:0;">
+                <button type="button" class="btn btn-green" onclick="insertCustomLink()" style="white-space:nowrap;">+ Link जोड़ें</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <label>4. पेज की विस्तृत सामग्री (यहाँ लिखें या ऊपर से अपलोड की गई फ़ाइल अपने आप जुड़ जाएगी)</label>
+        <textarea id="p-content" rows="9" placeholder="यहाँ अपना पूरा विवरण लिखें..."></textarea>
         <button class="btn" onclick="savePage()">💾 पेज सेव करें</button>
       </div>
     </div>
@@ -413,6 +451,60 @@
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    // CMS Page Image Upload Helper
+    function insertPageImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          const ta = document.getElementById('p-content');
+          ta.value += `\n<div style="margin:15px 0;text-align:center;"><img src="${dataUrl}" style="max-width:100%;border-radius:6px;border:1px solid #cbd5e1;"></div>\n`;
+          alert('✅ फ़ोटो पेज सामग्री में जुड़ गई है! अब नीचे "पेज सेव करें" दबाएं।');
+          input.value = '';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // CMS Page PDF/File Upload Helper
+    function insertPagePDF(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 900 * 1024) {
+        input.value = '';
+        return alert('⚠️ फ़ाइल 900KB से बड़ी है! बड़ी PDF के लिए Google Drive पर अपलोड करके उसका लिंक "बाहरी लिंक बटन" में पेस्ट करें।');
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        const ta = document.getElementById('p-content');
+        ta.value += `\n<p style="margin:12px 0;"><a href="${e.target.result}" download="${file.name}" style="display:inline-block;background:#0b3c6d;color:#fff;padding:10px 18px;border-radius:5px;font-weight:bold;">📥 ${file.name} डाउनलोड करें</a></p>\n`;
+        alert('✅ फ़ाइल डाउनलोड बटन जुड़ गया है! अब नीचे "पेज सेव करें" दबाएं।');
+        input.value = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // CMS Custom Link Button Helper
+    function insertCustomLink() {
+      const url = document.getElementById('p-ext-url').value.trim();
+      if (!url) return alert('कृपया पहले लिंक URL पेस्ट करें!');
+      const label = prompt('बटन पर क्या नाम लिखना है?', '🔗 यहाँ क्लिक करें / खोलें') || '🔗 यहाँ क्लिक करें';
+      const ta = document.getElementById('p-content');
+      ta.value += `\n<p style="margin:12px 0;"><a href="${url}" target="_blank" style="display:inline-block;background:#d9531e;color:#fff;padding:10px 18px;border-radius:5px;font-weight:bold;">${label}</a></p>\n`;
+      document.getElementById('p-ext-url').value = '';
+      alert('✅ लिंक बटन जुड़ गया है! अब नीचे "पेज सेव करें" दबाएं।');
     }
 
     async function loadAll() {
@@ -728,14 +820,30 @@
       const slug = document.getElementById('p-slug').value;
       const p = (data.pages || []).find(x => x.slug === slug);
       document.getElementById('p-title').value = p ? p.title : '';
-      document.getElementById('p-content').value = p ? p.content : '';
+      let rawContent = p ? p.content : '';
+      // Extract redirect link if stored
+      const match = rawContent.match(/^<!--REDIRECT:(.*?)-->\n?/);
+      if (match) {
+        document.getElementById('p-redirect-link').value = match[1];
+        rawContent = rawContent.replace(match[0], '');
+      } else {
+        document.getElementById('p-redirect-link').value = '';
+      }
+      document.getElementById('p-content').value = rawContent;
     }
 
     async function savePage() {
+      const slug = document.getElementById('p-slug').value;
+      const title = document.getElementById('p-title').value;
+      const redir = document.getElementById('p-redirect-link').value.trim();
+      let content = document.getElementById('p-content').value;
+      if (redir) {
+        content = `<!--REDIRECT:${redir}-->\n` + content;
+      }
       await fetch('/api/pages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-        body: JSON.stringify({ slug: document.getElementById('p-slug').value, title: document.getElementById('p-title').value, content: document.getElementById('p-content').value })
+        body: JSON.stringify({ slug, title, content })
       });
       localStorage.removeItem('vetri_site_cache');
       alert('✅ पेज सेव हो गया!');
