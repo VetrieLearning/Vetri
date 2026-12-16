@@ -73,9 +73,9 @@
     <div id="pay-section" style="margin-top:20px;padding:20px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;display:none;">
       <h3 style="margin-top:0;color:#92400e;">💳 ऑनलाइन आवेदन शुल्क भुगतान (<span id="pay-amt"></span>)</h3>
       <div id="pay-controls">
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <button class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
-          <button class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
+        <div id="gateway-btns-wrap" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <button id="btn-payu" class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
+          <button id="btn-rzp" class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
         </div>
 
         <!-- QR Code & Direct Bank Account Transfer -->
@@ -111,6 +111,10 @@
             <button class="btn" style="background:#16a34a;" onclick="submitManualUTR()">✅ भुगतान विवरण सबमिट करें</button>
           </div>
           <div id="utr-status-msg" style="margin-top:8px;font-size:13px;font-weight:bold;color:#0369a1;"></div>
+        </div>
+
+        <div id="no-pay-method-msg" style="display:none;color:#991b1b;font-weight:bold;font-size:14px;">
+          ⚠️ वर्तमान में सभी ऑनलाइन पेमेंट विकल्प Admin द्वारा बंद (OFF) किए गए हैं।
         </div>
       </div>
 
@@ -229,7 +233,7 @@
         ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID (' + (currentCand.payment_gateway || 'Verified') + ')</span>'
         : '<span style="color:#dc2626;font-weight:bold;">❌ PENDING</span>';
 
-      // Populate Payment Data (Gateway + QR + Direct Bank Account)
+      // Populate Payment Data respecting Admin ON/OFF Toggles
       document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
       document.getElementById('qr-fee-txt').textContent = '₹' + currentCand.fee_amount;
 
@@ -240,28 +244,44 @@
         document.getElementById('pay-controls').style.display = 'block';
         document.getElementById('pay-already-done').style.display = 'none';
 
-        let hasManualOption = false;
-        if (siteSettings.qr_code_url) {
+        const payuOn = (siteSettings.enable_payu || 'ON') === 'ON';
+        const rzpOn = (siteSettings.enable_razorpay || 'ON') === 'ON';
+        const qrOn = (siteSettings.enable_qr || 'ON') === 'ON' && !!siteSettings.qr_code_url;
+        const bankOn = (siteSettings.enable_bank || 'ON') === 'ON' && !!(siteSettings.bank_account_no || siteSettings.bank_ifsc);
+
+        document.getElementById('btn-payu').style.display = payuOn ? 'inline-block' : 'none';
+        document.getElementById('btn-rzp').style.display = rzpOn ? 'inline-block' : 'none';
+        document.getElementById('gateway-btns-wrap').style.display = (payuOn || rzpOn) ? 'flex' : 'none';
+
+        if (qrOn) {
           document.getElementById('qr-display-box').style.display = 'block';
           document.getElementById('cand-qr-img').src = siteSettings.qr_code_url;
           document.getElementById('cand-upi-txt').textContent = siteSettings.upi_id ? `UPI ID: ${siteSettings.upi_id}` : '';
-          hasManualOption = true;
+        } else {
+          document.getElementById('qr-display-box').style.display = 'none';
         }
-        if (siteSettings.bank_account_no || siteSettings.bank_ifsc) {
+
+        if (bankOn) {
           document.getElementById('bank-display-box').style.display = 'block';
           document.getElementById('b-holder').textContent = siteSettings.bank_holder_name || siteSettings.site_title_hi || '';
           document.getElementById('b-name').textContent = siteSettings.bank_name || '';
           document.getElementById('b-acc').textContent = siteSettings.bank_account_no || '';
           document.getElementById('b-ifsc').textContent = siteSettings.bank_ifsc || '';
-          hasManualOption = true;
+        } else {
+          document.getElementById('bank-display-box').style.display = 'none';
         }
-        if (hasManualOption) {
+
+        if (qrOn || bankOn) {
           document.getElementById('utr-submit-box').style.display = 'block';
           if (currentCand.txnid) {
             document.getElementById('utr-input').value = currentCand.txnid;
             document.getElementById('utr-status-msg').textContent = `⏳ आपका UTR (${currentCand.txnid}) सबमिट हो चुका है। Admin सत्यापन के बाद PAID अपडेट होगा।`;
           }
+        } else {
+          document.getElementById('utr-submit-box').style.display = 'none';
         }
+
+        document.getElementById('no-pay-method-msg').style.display = (!payuOn && !rzpOn && !qrOn && !bankOn) ? 'block' : 'none';
       }
 
       // Populate Admit Card Data
