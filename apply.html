@@ -15,14 +15,32 @@
     .step-pill.done { background: #16a34a; color: #fff; }
     .step-box { display: none; }
     .step-box.active { display: block; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; }
     label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
     input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 14px; margin-bottom: 12px; }
     .btn-row { display: flex; justify-content: space-between; margin-top: 20px; }
     .btn { background: #0b3c6d; color: #fff; border: none; padding: 11px 22px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 4px; border: none; cursor: pointer; font-weight: 700; color: #fff; }
     .btn-next { background: #d9531e; }
     .fee-banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 10px 15px; border-radius: 5px; font-weight: 700; color: #92400e; margin-bottom: 15px; }
     .decl-box { background: #fff8e1; border: 1px solid #f59e0b; padding: 12px 15px; border-radius: 6px; margin-top: 15px; font-size: 13.5px; line-height: 1.6; color: #1e293b; }
+
+    /* Live Photo & Live Signature Camera Boxes */
+    .media-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; }
+    .mode-switch { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .cam-frame-photo {
+      width: 210px; height: 245px; background: #000; border-radius: 6px; overflow: hidden;
+      border: 2px solid #0b3c6d; margin-bottom: 8px; position: relative;
+    }
+    .cam-frame-photo video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-frame-sign {
+      width: 100%; max-width: 300px; aspect-ratio: 3 / 1; background: #000; border-radius: 6px; overflow: hidden;
+      border: 2px dashed #d9531e; margin-bottom: 8px; position: relative;
+    }
+    .cam-frame-sign video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mirror-video { transform: scaleX(-1); }
+    .cam-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preview-box { margin-top: 10px; background: #fff; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; display: inline-block; }
   </style>
 </head>
 <body>
@@ -114,21 +132,70 @@
       <div class="btn-row"><button class="btn" onclick="goStep(3)">← Previous</button><button class="btn btn-next" onclick="goStep(5)">Next (भाग-5) →</button></div>
     </div>
 
-    <!-- STEP 5 -->
+    <!-- STEP 5: LIVE PHOTO (FRONT/BACK CAM) & LIVE SIGNATURE CAPTURE (3:1 FRONT/BACK CAM) -->
     <div class="step-box" id="step-5">
-      <h3>भाग-5: पासपोर्ट फोटो व हस्ताक्षर अपलोड</h3>
+      <h3>भाग-5: पासपोर्ट फोटो व हस्ताक्षर (Upload या Live Camera Capture)</h3>
       <div class="grid">
-        <div>
-          <label>पासपोर्ट साइज फोटो अपलोड करें *</label>
-          <input type="file" accept="image/*" onchange="processImg(this, 'photo')">
-          <img id="prev-photo" style="height:120px;border:1px solid #ccc;display:none;margin-top:8px;">
+        <!-- 1. PHOTO SECTION -->
+        <div class="media-card">
+          <label>1. पासपोर्ट साइज फोटो *</label>
+          <div class="mode-switch">
+            <button type="button" class="btn-sm" style="background:#0b3c6d;" onclick="switchPhotoMode('upload')">📁 फाइल से अपलोड करें</button>
+            <button type="button" class="btn-sm" style="background:#d9531e;" onclick="switchPhotoMode('live')">📷 लाइव फोटो खींचें</button>
+          </div>
+
+          <div id="photo-upload-box">
+            <input type="file" accept="image/*" onchange="processImg(this, 'photo')">
+          </div>
+
+          <div id="photo-live-box" style="display:none;">
+            <div class="cam-frame-photo">
+              <video id="photo-cam" class="mirror-video" autoplay muted playsinline></video>
+            </div>
+            <div class="cam-controls">
+              <button type="button" class="btn-sm" style="background:#16a34a;" onclick="captureLivePhoto()">📸 फोटो क्लिक करें</button>
+              <button type="button" class="btn-sm" style="background:#2563eb;" onclick="togglePhotoCamera()">🔄 Front/Back Camera</button>
+              <button type="button" class="btn-sm" style="background:#475569;" onclick="stopPhotoCam()">बंद करें</button>
+            </div>
+          </div>
+
+          <div class="preview-box" id="photo-prev-wrap" style="display:none;">
+            <small style="display:block;color:#16a34a;font-weight:bold;margin-bottom:4px;">✅ पासपोर्ट फोटो तैयार है:</small>
+            <img id="prev-photo" style="height:125px;width:105px;object-fit:cover;border:1px solid #94a3b8;">
+          </div>
         </div>
-        <div>
-          <label>हस्ताक्षर (Signature) अपलोड करें *</label>
-          <input type="file" accept="image/*" onchange="processImg(this, 'sign')">
-          <img id="prev-sign" style="height:60px;border:1px solid #ccc;display:none;margin-top:8px;">
+
+        <!-- 2. SIGNATURE SECTION (3:1 LIVE CAMERA CAPTURE OR UPLOAD) -->
+        <div class="media-card">
+          <label>2. हस्ताक्षर (Signature — 3:1 साइज) *</label>
+          <div class="mode-switch">
+            <button type="button" class="btn-sm" style="background:#0b3c6d;" onclick="switchSignMode('upload')">📁 हस्ताक्षर अपलोड करें</button>
+            <button type="button" class="btn-sm" style="background:#d9531e;" onclick="switchSignMode('live')">📷 हस्ताक्षर की लाइव फोटो खींचें</button>
+          </div>
+
+          <div id="sign-upload-box">
+            <input type="file" accept="image/*" onchange="processImg(this, 'sign')">
+          </div>
+
+          <div id="sign-live-box" style="display:none;">
+            <small style="color:#475569;display:block;margin-bottom:5px;">सफेद कागज़ पर किए गए हस्ताक्षर को इस 3:1 बॉक्स में रखकर क्लिक करें:</small>
+            <div class="cam-frame-sign">
+              <video id="sign-cam" autoplay muted playsinline></video>
+            </div>
+            <div class="cam-controls">
+              <button type="button" class="btn-sm" style="background:#16a34a;" onclick="captureLiveSign()">📸 फोटो क्लिक करें (3:1)</button>
+              <button type="button" class="btn-sm" style="background:#2563eb;" onclick="toggleSignCamera()">🔄 Front/Back Camera</button>
+              <button type="button" class="btn-sm" style="background:#475569;" onclick="stopSignCam()">बंद करें</button>
+            </div>
+          </div>
+
+          <div class="preview-box" id="sign-prev-wrap" style="display:none;">
+            <small style="display:block;color:#16a34a;font-weight:bold;margin-bottom:4px;">✅ हस्ताक्षर तैयार है (3:1):</small>
+            <img id="prev-sign" style="height:55px;width:165px;object-fit:cover;border:1px solid #94a3b8;">
+          </div>
         </div>
       </div>
+
       <div class="decl-box">
         <label style="cursor:pointer;font-weight:normal;margin:0;">
           <input type="checkbox" id="decl" style="width:auto;margin-right:6px;">
@@ -151,6 +218,9 @@
   <script>
     let fees = { UR: 950, EWS: 850, OBC: 850, SC: 650, ST: 650 };
     let photoData = '', signData = '';
+    let photoStream = null, signStream = null;
+    let photoFacing = 'user';        // Default Front camera for passport photo
+    let signFacing = 'environment';  // Default Back camera for paper signature
 
     fetch('/api/site-data', { cache: 'no-store' }).then(r => r.json()).then(d => {
       const s = d.settings || {};
@@ -201,6 +271,11 @@
         }
         updateDeclarationText();
       }
+      if (n !== 5) {
+        stopPhotoCam();
+        stopSignCam();
+      }
+
       document.querySelectorAll('.step-box').forEach(b => b.classList.remove('active'));
       document.getElementById('step-' + n).classList.add('active');
       for (let i = 1; i <= 5; i++) {
@@ -211,6 +286,165 @@
       }
     }
 
+    // --- 1. PASSPORT PHOTO LIVE CAMERA (FRONT / BACK) ---
+    async function switchPhotoMode(mode) {
+      if (mode === 'upload') {
+        stopPhotoCam();
+        document.getElementById('photo-live-box').style.display = 'none';
+        document.getElementById('photo-upload-box').style.display = 'block';
+      } else {
+        stopSignCam();
+        document.getElementById('photo-upload-box').style.display = 'none';
+        document.getElementById('photo-live-box').style.display = 'block';
+        await startPhotoCam();
+      }
+    }
+
+    async function startPhotoCam() {
+      stopPhotoCam();
+      const video = document.getElementById('photo-cam');
+      if (photoFacing === 'user') video.classList.add('mirror-video');
+      else video.classList.remove('mirror-video');
+
+      try {
+        photoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: photoFacing }, audio: false });
+        video.srcObject = photoStream;
+      } catch (err) {
+        try {
+          photoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          video.srcObject = photoStream;
+        } catch (e2) {
+          alert('कैमरा चालू नहीं हो सका! कृपया Camera Permission Allow करें या फाइल से अपलोड करें।');
+          switchPhotoMode('upload');
+        }
+      }
+    }
+
+    async function togglePhotoCamera() {
+      photoFacing = (photoFacing === 'user') ? 'environment' : 'user';
+      await startPhotoCam();
+    }
+
+    function captureLivePhoto() {
+      const video = document.getElementById('photo-cam');
+      if (!video || video.readyState < 2) return alert('कैमरा लोड हो रहा है, कृपया 1 सेकंड रुकें...');
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 280;
+      const ctx = canvas.getContext('2d');
+
+      // Center-crop video to passport aspect ratio
+      const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+      const targetRatio = canvas.width / canvas.height;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (vw / vh > targetRatio) {
+        sw = vh * targetRatio;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetRatio;
+        sy = (vh - sh) / 2;
+      }
+
+      if (photoFacing === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+      photoData = canvas.toDataURL('image/jpeg', 0.85);
+      document.getElementById('prev-photo').src = photoData;
+      document.getElementById('photo-prev-wrap').style.display = 'inline-block';
+      stopPhotoCam();
+      document.getElementById('photo-live-box').style.display = 'none';
+    }
+
+    function stopPhotoCam() {
+      if (photoStream) {
+        photoStream.getTracks().forEach(t => t.stop());
+        photoStream = null;
+      }
+    }
+
+    // --- 2. SIGNATURE LIVE CAMERA CAPTURE (3:1 RATIO, FRONT / BACK) ---
+    async function switchSignMode(mode) {
+      if (mode === 'upload') {
+        stopSignCam();
+        document.getElementById('sign-live-box').style.display = 'none';
+        document.getElementById('sign-upload-box').style.display = 'block';
+      } else {
+        stopPhotoCam();
+        document.getElementById('sign-upload-box').style.display = 'none';
+        document.getElementById('sign-live-box').style.display = 'block';
+        await startSignCam();
+      }
+    }
+
+    async function startSignCam() {
+      stopSignCam();
+      const video = document.getElementById('sign-cam');
+      if (signFacing === 'user') video.classList.add('mirror-video');
+      else video.classList.remove('mirror-video');
+
+      try {
+        signStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: signFacing }, audio: false });
+        video.srcObject = signStream;
+      } catch (err) {
+        try {
+          signStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          video.srcObject = signStream;
+        } catch (e2) {
+          alert('कैमरा चालू नहीं हो सका! कृपया Camera Permission Allow करें या हस्ताक्षर फाइल अपलोड करें।');
+          switchSignMode('upload');
+        }
+      }
+    }
+
+    async function toggleSignCamera() {
+      signFacing = (signFacing === 'environment') ? 'user' : 'environment';
+      await startSignCam();
+    }
+
+    function captureLiveSign() {
+      const video = document.getElementById('sign-cam');
+      if (!video || video.readyState < 2) return alert('कैमरा लोड हो रहा है, कृपया 1 सेकंड रुकें...');
+      // Exact 3:1 Signature Size (300 x 100)
+      const canvas = document.createElement('canvas');
+      canvas.width = 300;
+      canvas.height = 100;
+      const ctx = canvas.getContext('2d');
+
+      const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+      const targetRatio = 3 / 1;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (vw / vh > targetRatio) {
+        sw = vh * targetRatio;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetRatio;
+        sy = (vh - sh) / 2;
+      }
+
+      if (signFacing === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+      signData = canvas.toDataURL('image/jpeg', 0.85);
+      document.getElementById('prev-sign').src = signData;
+      document.getElementById('sign-prev-wrap').style.display = 'inline-block';
+      stopSignCam();
+      document.getElementById('sign-live-box').style.display = 'none';
+    }
+
+    function stopSignCam() {
+      if (signStream) {
+        signStream.getTracks().forEach(t => t.stop());
+        signStream = null;
+      }
+    }
+
+    // --- FILE UPLOAD PROCESSOR ---
     function processImg(input, type) {
       const file = input.files[0];
       if (!file) return;
@@ -219,14 +453,24 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxW = type === 'photo' ? 220 : 250;
-          const scale = maxW / img.width;
-          canvas.width = maxW;
-          canvas.height = img.height * scale;
+          if (type === 'photo') {
+            canvas.width = 240;
+            canvas.height = 280;
+          } else {
+            canvas.width = 300;
+            canvas.height = 100;
+          }
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const b64 = canvas.toDataURL('image/jpeg', 0.8);
-          if (type === 'photo') { photoData = b64; const p = document.getElementById('prev-photo'); p.src = b64; p.style.display = 'block'; }
-          else { signData = b64; const p = document.getElementById('prev-sign'); p.src = b64; p.style.display = 'block'; }
+          const b64 = canvas.toDataURL('image/jpeg', 0.85);
+          if (type === 'photo') {
+            photoData = b64;
+            document.getElementById('prev-photo').src = b64;
+            document.getElementById('photo-prev-wrap').style.display = 'inline-block';
+          } else {
+            signData = b64;
+            document.getElementById('prev-sign').src = b64;
+            document.getElementById('sign-prev-wrap').style.display = 'inline-block';
+          }
         };
         img.src = e.target.result;
       };
@@ -234,7 +478,7 @@
     }
 
     async function submitForm() {
-      if (!photoData || !signData) return alert('कृपया फोटो और हस्ताक्षर दोनों अपलोड करें!');
+      if (!photoData || !signData) return alert('कृपया पासपोर्ट फोटो और हस्ताक्षर दोनों अपलोड या लाइव कैप्चर करें!');
       if (!document.getElementById('decl').checked) return alert('कृपया घोषणा बॉक्स पर टिक करें!');
       const btn = document.getElementById('sub-btn');
       btn.disabled = true; btn.textContent = 'सबमिट हो रहा है...';
@@ -269,6 +513,8 @@
       });
       const out = await res.json();
       if (out.success) {
+        stopPhotoCam();
+        stopSignCam();
         document.getElementById('form-wrapper').style.display = 'none';
         document.getElementById('success-box').style.display = 'block';
         document.getElementById('out-reg').textContent = out.reg_no;
