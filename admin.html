@@ -16,6 +16,8 @@
     .btn-danger { background: #dc2626; }
     .btn-warn { background: #f59e0b; color: #fff; }
     .btn-warn:hover { background: #d97706; }
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-purple:hover { background: #6d28d9; }
 
     .topbar { background: #0b3c6d; color: #fff; padding: 14px 4%; display: flex; justify-content: space-between; align-items: center; }
     .container { max-width: 1280px; margin: 20px auto; padding: 0 15px; }
@@ -34,6 +36,17 @@
     .logo-preview-box { border: 2px dashed #94a3b8; padding: 8px; background: #f8fafc; border-radius: 6px; display: inline-block; margin-bottom: 10px; }
     .logo-preview-box img { max-height: 75px; width: auto; max-width: 280px; object-fit: contain; display: block; }
     .official-preview-box img { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; border: 2px solid #0b3c6d; }
+
+    /* Search & Import/Export Toolbar */
+    .cand-toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 6px; margin-bottom: 12px;
+    }
+    .search-group { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 280px; }
+    .search-group input { margin-bottom: 0; max-width: 320px; background: #fff; }
+    .search-group select { margin-bottom: 0; max-width: 190px; background: #fff; }
+    .io-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .count-badge { background: #e2e8f0; color: #0f172a; padding: 5px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -127,9 +140,32 @@
         <button class="btn" onclick="saveSettings()">💾 शुल्क व API Keys सेव करें</button>
       </div>
 
-      <!-- TAB 3: CANDIDATES, ADMIT CARD & EXAM CONTROL -->
+      <!-- TAB 3: CANDIDATES, SEARCH, IMPORT/EXPORT, ADMIT CARD & EXAM CONTROL -->
       <div id="t-cands" class="panel">
-        <h3>पंजीकृत अभ्यर्थी (शुल्क, एडमिट कार्ड, टेस्ट Allow ON/OFF, Test Reset व रिजल्ट कंट्रोल)</h3>
+        <h3>पंजीकृत अभ्यर्थी (Search, Import/Export, शुल्क, एडमिट कार्ड, Test Reset व रिजल्ट कंट्रोल)</h3>
+
+        <!-- Search & Import / Export Toolbar -->
+        <div class="cand-toolbar">
+          <div class="search-group">
+            <input type="text" id="cand-search" placeholder="🔍 Reg No, नाम, पिता, मोबाइल या योजना खोजें..." oninput="renderCandidatesTable()">
+            <select id="cand-filter" onchange="renderCandidatesTable()">
+              <option value="ALL">सभी Status (All)</option>
+              <option value="PAID">केवल PAID</option>
+              <option value="PENDING_PAY">केवल Unpaid (PENDING)</option>
+              <option value="LOCKED">केवल Exam LOCKED</option>
+              <option value="COMPLETED">केवल Exam COMPLETED</option>
+            </select>
+            <span class="count-badge" id="cand-count-badge">कुल: 0</span>
+          </div>
+
+          <div class="io-group">
+            <button class="btn btn-green" onclick="exportCandidatesCSV()">📥 Export CSV (Excel)</button>
+            <button class="btn" onclick="exportCandidatesJSON()">📥 Export JSON</button>
+            <button class="btn btn-purple" onclick="document.getElementById('import-file-input').click()">📤 Import (JSON/CSV)</button>
+            <input type="file" id="import-file-input" accept=".json,.csv" style="display:none;" onchange="importCandidatesFile(this)">
+          </div>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -233,7 +269,7 @@
 
   <script>
     let token = localStorage.getItem('admin_token') || '';
-    let data = {};
+    let data = { candidates: [], questions: [], notices: [], banners: [], pages: [], settings: {} };
 
     if (token) init();
 
@@ -290,9 +326,51 @@
       if (s.right_logo_url) document.getElementById('prev-right-logo').src = s.right_logo_url;
       if (s.official_photo) document.getElementById('prev-official-photo').src = s.official_photo;
 
-      document.getElementById('cand-list').innerHTML = data.candidates.map(c => `
+      renderCandidatesTable();
+
+      document.getElementById('q-list').innerHTML = (data.questions || []).map((q, i) => `
+        <tr><td>${i+1}</td><td>${q.question_text}</td><td><b>${q.correct_opt}</b></td><td>+${q.marks} / -${q.negative_marks}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="delQ(${q.id})">हटाएं</button></td></tr>
+      `).join('');
+
+      document.getElementById('notice-list').innerHTML = (data.notices || []).map(n => `
+        <tr><td>${n.category}</td><td>${n.title}</td><td><button class="btn btn-sm btn-danger" onclick="delNotice(${n.id})">हटाएं</button></td></tr>
+      `).join('');
+
+      document.getElementById('banner-list').innerHTML = (data.banners || []).map(b => `
+        <tr><td><img src="${b.image_url}" style="height:40px;"></td><td>${b.caption}</td><td><button class="btn btn-sm btn-danger" onclick="delBanner(${b.id})">हटाएं</button></td></tr>
+      `).join('');
+
+      loadSelectedPage();
+    }
+
+    function getFilteredCandidates() {
+      const q = (document.getElementById('cand-search')?.value || '').trim().toLowerCase();
+      const filter = document.getElementById('cand-filter')?.value || 'ALL';
+      return (data.candidates || []).filter(c => {
+        if (filter === 'PAID' && c.payment_status !== 'PAID') return false;
+        if (filter === 'PENDING_PAY' && c.payment_status === 'PAID') return false;
+        if (filter === 'LOCKED' && c.exam_status !== 'LOCKED') return false;
+        if (filter === 'COMPLETED' && c.exam_status !== 'COMPLETED') return false;
+
+        if (!q) return true;
+        const hay = `${c.reg_no} ${c.full_name} ${c.father_name} ${c.mobile} ${c.category} ${c.post_name || ''} ${c.qualification || ''} ${c.board_univ || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderCandidatesTable() {
+      const list = getFilteredCandidates();
+      document.getElementById('cand-count-badge').textContent = `दिख रहे हैं: ${list.length} / ${(data.candidates || []).length}`;
+
+      if (!list.length) {
+        document.getElementById('cand-list').innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b;">कोई अभ्यर्थी नहीं मिला।</td></tr>`;
+        return;
+      }
+
+      document.getElementById('cand-list').innerHTML = list.map(c => `
         <tr>
-          <td><strong>${c.reg_no}</strong><br><small>${c.post_name || ''}</small></td>
+          <td><strong>${c.reg_no}</strong><br><small>${c.post_name || ''}</small><br><small style="color:#0284c7;">${c.qualification || ''}</small></td>
           <td>${c.full_name}<br><small>पिता: ${c.father_name} | <b>${c.category}</b></small></td>
           <td>${c.dob}<br><small>${c.mobile}</small></td>
           <td>₹${c.fee_amount} — <b>${c.payment_status}</b><br>
@@ -322,21 +400,109 @@
           <td><button class="btn btn-sm btn-danger" onclick="delCand(${c.id})">हटाएं</button></td>
         </tr>
       `).join('');
+    }
 
-      document.getElementById('q-list').innerHTML = data.questions.map((q, i) => `
-        <tr><td>${i+1}</td><td>${q.question_text}</td><td><b>${q.correct_opt}</b></td><td>+${q.marks} / -${q.negative_marks}</td>
-        <td><button class="btn btn-sm btn-danger" onclick="delQ(${q.id})">हटाएं</button></td></tr>
-      `).join('');
+    // EXPORT CSV (Excel Compatible with UTF-8 BOM for Hindi)
+    function exportCandidatesCSV() {
+      const list = getFilteredCandidates();
+      if (!list.length) return alert('Export करने के लिए कोई डेटा नहीं है!');
+      const cols = [
+        'reg_no', 'post_name', 'full_name', 'father_name', 'mother_name', 'dob', 'gender', 'category',
+        'mobile', 'email', 'aadhaar', 'address', 'state', 'district', 'pincode',
+        'qualification', 'board_univ', 'fee_amount', 'payment_status', 'admit_card_issued',
+        'exam_allowed', 'exam_status', 'exam_score', 'result_published'
+      ];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [cols.join(','), ...list.map(c => cols.map(k => esc(c[k])).join(','))];
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `VETRI_Candidates_${new Date().toISOString().slice(0, 10)}.csv`);
+    }
 
-      document.getElementById('notice-list').innerHTML = data.notices.map(n => `
-        <tr><td>${n.category}</td><td>${n.title}</td><td><button class="btn btn-sm btn-danger" onclick="delNotice(${n.id})">हटाएं</button></td></tr>
-      `).join('');
+    // EXPORT JSON (Full Backup including Photos/Signatures)
+    function exportCandidatesJSON() {
+      const list = getFilteredCandidates();
+      if (!list.length) return alert('Export करने के लिए कोई डेटा नहीं है!');
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `VETRI_Candidates_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+    }
 
-      document.getElementById('banner-list').innerHTML = data.banners.map(b => `
-        <tr><td><img src="${b.image_url}" style="height:40px;"></td><td>${b.caption}</td><td><button class="btn btn-sm btn-danger" onclick="delBanner(${b.id})">हटाएं</button></td></tr>
-      `).join('');
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
 
-      loadSelectedPage();
+    // IMPORT JSON OR CSV FILE
+    async function importCandidatesFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const text = await file.text();
+      let records = [];
+
+      try {
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const parsed = JSON.parse(text);
+          records = Array.isArray(parsed) ? parsed : (parsed.candidates || []);
+        } else {
+          records = parseCSV(text);
+        }
+      } catch (e) {
+        input.value = '';
+        return alert('❌ फ़ाइल पढ़ने में त्रुटि: सही JSON या CSV फ़ाइल चुनें।');
+      }
+
+      if (!records.length) {
+        input.value = '';
+        return alert('❌ फ़ाइल में कोई वैध अभ्यर्थी रिकॉर्ड नहीं मिला।');
+      }
+
+      if (!confirm(`फ़ाइल में ${records.length} अभ्यर्थी रिकॉर्ड मिले हैं। क्या आप इन्हें डेटाबेस में Import करना चाहते हैं?`)) {
+        input.value = '';
+        return;
+      }
+
+      const res = await fetch('/api/admin/candidates/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ records })
+      });
+      const out = await res.json();
+      input.value = '';
+      if (res.ok && out.success) {
+        alert(`✅ ${out.imported} अभ्यर्थियों का डेटा सफलतापूर्वक Import हो गया!`);
+        loadAll();
+      } else {
+        alert('❌ Import Error: ' + (out.error || 'Failed'));
+      }
+    }
+
+    function parseCSV(csvText) {
+      const lines = csvText.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) return [];
+      const splitLine = line => {
+        const res = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQ = !inQ; }
+          else if (ch === ',' && !inQ) { res.push(cur); cur = ''; }
+          else { cur += ch; }
+        }
+        res.push(cur);
+        return res.map(s => s.trim());
+      };
+      const headers = splitLine(lines[0]);
+      return lines.slice(1).map(line => {
+        const vals = splitLine(line);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] ?? ''; });
+        return obj;
+      });
     }
 
     async function saveSettings() {
