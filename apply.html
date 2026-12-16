@@ -152,12 +152,12 @@
     let fees = { UR: 950, EWS: 850, OBC: 850, SC: 650, ST: 650 };
     let photoData = '', signData = '';
 
-    fetch('/api/site-data').then(r => r.json()).then(d => {
+    fetch('/api/site-data', { cache: 'no-store' }).then(r => r.json()).then(d => {
       const s = d.settings || {};
       if (s.site_title_hi) document.getElementById('org-name').textContent = s.site_title_hi;
       fees = { UR: s.fee_UR || 950, EWS: s.fee_EWS || 850, OBC: s.fee_OBC || 850, SC: s.fee_SC || 650, ST: s.fee_ST || 650 };
       updateFee();
-    });
+    }).catch(() => {});
 
     function updateClassOptions() {
       const scheme = document.getElementById('post_name').value;
@@ -280,7 +280,6 @@
       }
     }
 
-    // Initialize default options
     updateClassOptions();
   </script>
 </body>
