@@ -8,7 +8,7 @@
   <style>
     * { box-sizing: border-box; font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif; }
     body { margin: 0; background: #eef2f6; color: #1e293b; }
-    .header { background: #0b3c6d; color: #fff; padding: 14px 5%; border-bottom: 4px solid #d9531e; display: flex; justify-content: space-between; }
+    .header { background: #0b3c6d; color: #fff; padding: 14px 5%; border-bottom: 4px solid #d9531e; display: flex; justify-content: space-between; align-items: center; }
     .login-card { max-width: 420px; margin: 70px auto; background: #fff; padding: 28px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.1); }
     .dash-card { max-width: 920px; margin: 25px auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
@@ -16,10 +16,11 @@
     .btn { background: #0b3c6d; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
     .btn-payu { background: #16a34a; }
     .btn-rzp { background: #2563eb; }
-    .btn-exam { background: #d9531e; font-size: 15px; }
+    .btn-exam { background: #d9531e; font-size: 16px; padding: 12px 24px; }
     .info-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
     .info-table td, .info-table th { border: 1px solid #cbd5e1; padding: 9px; font-size: 14px; }
     .admit-box { border: 2px solid #0b3c6d; padding: 20px; margin-top: 20px; background: #fff; }
+    .mode-badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 4px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px; }
     @media print {
       body * { visibility: hidden; }
       #admit-print-area, #admit-print-area * { visibility: visible; }
@@ -30,13 +31,14 @@
 <body>
 
   <div class="header">
-    <strong>🎓 Candidate Portal (अभ्यर्थी डैशबोर्ड)</strong>
-    <a href="/" style="color:#fff;">🏠 मुख्य पृष्ठ</a>
+    <strong id="header-title">🎓 Candidate Portal (अभ्यर्थी डैशबोर्ड)</strong>
+    <a href="/" style="color:#fff;font-weight:bold;">🏠 मुख्य पृष्ठ</a>
   </div>
 
   <!-- LOGIN BOX -->
   <div class="login-card" id="login-box">
-    <h2 style="color:#0b3c6d;margin-top:0;">अभ्यर्थी लॉगिन</h2>
+    <div id="login-mode-badge" class="mode-badge" style="display:none;"></div>
+    <h2 id="login-heading" style="color:#0b3c6d;margin-top:0;">अभ्यर्थी लॉगिन</h2>
     <label>रजिस्ट्रेशन नंबर (Registration No.)</label>
     <input id="reg_no" placeholder="जैसे: UP202600110" />
     <label>जन्मतिथि (Date of Birth)</label>
@@ -47,61 +49,75 @@
 
   <!-- DASHBOARD -->
   <div class="dash-card" id="dash-box" style="display:none;">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
       <h2 style="margin:0;color:#0b3c6d;">स्वागत है, <span id="d-name"></span></h2>
-      <button class="btn" style="background:#dc2626;" onclick="location.href='/login.html'">Logout</button>
+      <div style="display:flex;gap:8px;">
+        <button id="show-all-btn" class="btn" style="background:#475569;display:none;" onclick="showFullDashboard()">📋 पूरा डैशबोर्ड देखें</button>
+        <button class="btn" style="background:#dc2626;" onclick="location.href='/login.html'">Logout</button>
+      </div>
     </div>
 
-    <table class="info-table">
-      <tr><th>रजिस्ट्रेशन नंबर</th><td id="d-reg"></td><th>आवेदित पद</th><td id="d-post"></td></tr>
+    <!-- CANDIDATE BASIC INFO TABLE -->
+    <table class="info-table" id="cand-info-table">
+      <tr><th>रजिस्ट्रेशन नंबर</th><td id="d-reg"></td><th>आवेदित योजना / पद</th><td id="d-post"></td></tr>
       <tr><th>पिता का नाम</th><td id="d-father"></td><th>श्रेणी (Category)</th><td id="d-cat"></td></tr>
       <tr><th>आवेदन शुल्क</th><td id="d-fee"></td><th>भुगतान स्थिति</th><td id="d-pay"></td></tr>
     </table>
 
-    <!-- PAYMENT SECTION -->
-    <div id="pay-section" style="margin-top:20px;padding:18px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;display:none;">
-      <h3 style="margin-top:0;color:#92400e;">💳 ऑनलाइन आवेदन शुल्क जमा करें (<span id="pay-amt"></span>)</h3>
-      <p style="font-size:13.5px;">शुल्क जमा होते ही आपका एडमिट कार्ड स्वतः जारी हो जाएगा।</p>
-      <button class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
-      <button class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
+    <!-- 1. PAYMENT SECTION -->
+    <div id="pay-section" style="margin-top:20px;padding:20px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;display:none;">
+      <h3 style="margin-top:0;color:#92400e;">💳 ऑनलाइन आवेदन शुल्क भुगतान (<span id="pay-amt"></span>)</h3>
+      <div id="pay-controls">
+        <p style="font-size:13.5px;">शुल्क जमा होते ही आपका एडमिट कार्ड स्वतः जारी हो जाएगा।</p>
+        <button class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
+        <button class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
+      </div>
+      <div id="pay-already-done" style="display:none;color:#166534;font-weight:bold;font-size:15px;">
+        ✅ आपका आवेदन शुल्क सफलतापूर्वक जमा (PAID) हो चुका है! अब आपको दोबारा भुगतान करने की आवश्यकता नहीं है।
+      </div>
     </div>
 
-    <!-- EXAM & RESULT SECTION -->
-    <div style="margin-top:20px;padding:18px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;">
+    <!-- 2. EXAM & RESULT SECTION -->
+    <div id="exam-section" style="margin-top:20px;padding:20px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:none;">
       <h3 style="margin-top:0;color:#0b3c6d;">🖥️ ऑनलाइन परीक्षा (AI Proctored CBT) एवं परिणाम</h3>
       <div id="exam-action-area"></div>
     </div>
 
-    <!-- ADMIT CARD SECTION -->
+    <!-- 3. ADMIT CARD SECTION -->
     <div id="admit-section" style="display:none;">
-      <div style="margin-top:20px;text-align:right;">
-        <button class="btn" onclick="window.print()">🖨️ एडमिट कार्ड प्रिंट / PDF डाउनलोड करें</button>
+      <div id="admit-pending-msg" style="display:none;margin-top:20px;padding:16px;background:#fee2e2;border:1px solid #ef4444;color:#991b1b;border-radius:6px;font-weight:bold;">
+        ❌ आपका प्रवेश पत्र अभी जारी नहीं हुआ है। कृपया पहले आवेदन शुल्क जमा करें या एडमिन अनुमोदन की प्रतीक्षा करें।
       </div>
-      <div class="admit-box" id="admit-print-area">
-        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0b3c6d;padding-bottom:10px;">
-          <img id="ac-logo" src="" style="height:60px;">
-          <div style="text-align:center;">
-            <h2 id="ac-org" style="margin:0;color:#0b3c6d;font-size:20px;"></h2>
-            <p style="margin:4px 0 0;font-weight:bold;color:#d9531e;">ई-प्रवेश पत्र (E-ADMIT CARD)</p>
-          </div>
-          <div style="width:60px;"></div>
+      <div id="admit-ready-wrap" style="display:none;">
+        <div style="margin-top:20px;text-align:right;">
+          <button class="btn" onclick="window.print()">🖨️ एडमिट कार्ड प्रिंट / PDF डाउनलोड करें</button>
         </div>
-        <table class="info-table">
-          <tr>
-            <th>रजिस्ट्रेशन नंबर:</th><td><strong id="ac-reg"></strong></td>
-            <td rowspan="5" style="width:140px;text-align:center;">
-              <img id="ac-photo" style="width:110px;height:130px;object-fit:cover;border:1px solid #000;"><br>
-              <img id="ac-sign" style="width:110px;height:38px;object-fit:contain;border:1px solid #000;margin-top:4px;">
-            </td>
-          </tr>
-          <tr><th>अभ्यर्थी का नाम:</th><td id="ac-name"></td></tr>
-          <tr><th>पिता का नाम:</th><td id="ac-father"></td></tr>
-          <tr><th>जन्मतिथि / श्रेणी:</th><td id="ac-dob-cat"></td></tr>
-          <tr><th>आवेदित पद:</th><td id="ac-post"></td></tr>
-          <tr><th>परीक्षा तिथि:</th><td colspan="2" id="ac-date"></td></tr>
-          <tr><th>परीक्षा केंद्र:</th><td colspan="2" id="ac-center"></td></tr>
-        </table>
-        <p style="font-size:12px;margin-top:10px;"><strong>महत्वपूर्ण निर्देश:</strong> परीक्षा प्रारंभ होने से 15 मिनट पूर्व अपने लैपटॉप/मोबाइल का कैमरा और माइक्रोफोन जांच लें।</p>
+        <div class="admit-box" id="admit-print-area">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0b3c6d;padding-bottom:10px;">
+            <img id="ac-logo" src="" style="height:60px;">
+            <div style="text-align:center;">
+              <h2 id="ac-org" style="margin:0;color:#0b3c6d;font-size:20px;"></h2>
+              <p style="margin:4px 0 0;font-weight:bold;color:#d9531e;">ई-प्रवेश पत्र (E-ADMIT CARD)</p>
+            </div>
+            <div style="width:60px;"></div>
+          </div>
+          <table class="info-table">
+            <tr>
+              <th>रजिस्ट्रेशन नंबर:</th><td><strong id="ac-reg"></strong></td>
+              <td rowspan="5" style="width:140px;text-align:center;">
+                <img id="ac-photo" style="width:110px;height:130px;object-fit:cover;border:1px solid #000;"><br>
+                <img id="ac-sign" style="width:110px;height:38px;object-fit:contain;border:1px solid #000;margin-top:4px;">
+              </td>
+            </tr>
+            <tr><th>अभ्यर्थी का नाम:</th><td id="ac-name"></td></tr>
+            <tr><th>पिता का नाम:</th><td id="ac-father"></td></tr>
+            <tr><th>जन्मतिथि / श्रेणी:</th><td id="ac-dob-cat"></td></tr>
+            <tr><th>आवेदित योजना / पद:</th><td id="ac-post"></td></tr>
+            <tr><th>परीक्षा तिथि:</th><td colspan="2" id="ac-date"></td></tr>
+            <tr><th>परीक्षा केंद्र:</th><td colspan="2" id="ac-center"></td></tr>
+          </table>
+          <p style="font-size:12px;margin-top:10px;"><strong>महत्वपूर्ण निर्देश:</strong> परीक्षा प्रारंभ होने से 15 मिनट पूर्व अपने लैपटॉप/मोबाइल का कैमरा और माइक्रोफोन जांच लें।</p>
+        </div>
       </div>
     </div>
   </div>
@@ -117,11 +133,32 @@
   <script>
     let currentCand = null, siteSettings = {};
     const params = new URLSearchParams(location.search);
+    const activeTab = (params.get('tab') || '').toLowerCase(); // 'payment', 'admit', 'exam', ya '' (all)
+
     if (params.get('reg')) document.getElementById('reg_no').value = params.get('reg');
+
+    // Login box par bhi dikhayein ki kis cheez ke liye login ho raha hai
+    const badgeEl = document.getElementById('login-mode-badge');
+    const headingEl = document.getElementById('login-heading');
+    if (activeTab === 'payment') {
+      badgeEl.style.display = 'inline-block';
+      badgeEl.textContent = '💳 शुल्क भुगतान पोर्टल (Fee Payment)';
+      headingEl.textContent = 'शुल्क भुगतान हेतु लॉगिन करें';
+    } else if (activeTab === 'admit') {
+      badgeEl.style.display = 'inline-block';
+      badgeEl.textContent = '🪪 ई-प्रवेश पत्र पोर्टल (Admit Card)';
+      headingEl.textContent = 'प्रवेश पत्र डाउनलोड हेतु लॉगिन करें';
+    } else if (activeTab === 'exam') {
+      badgeEl.style.display = 'inline-block';
+      badgeEl.textContent = '🖥️ ऑनलाइन परीक्षा पोर्टल (CBT Exam)';
+      headingEl.textContent = 'ऑनलाइन परीक्षा शुरू करने हेतु लॉगिन करें';
+    }
 
     async function candLogin() {
       const reg_no = document.getElementById('reg_no').value;
       const dob = document.getElementById('dob').value;
+      if (!reg_no || !dob) return alert('कृपया रजिस्ट्रेशन नंबर और जन्मतिथि दर्ज करें!');
+
       const res = await fetch('/api/candidate/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -135,6 +172,7 @@
       document.getElementById('login-box').style.display = 'none';
       document.getElementById('dash-box').style.display = 'block';
 
+      // Fill basic info
       document.getElementById('d-name').textContent = currentCand.full_name;
       document.getElementById('d-reg').textContent = currentCand.reg_no;
       document.getElementById('d-post').textContent = currentCand.post_name;
@@ -145,13 +183,20 @@
         ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID (' + (currentCand.payment_gateway || 'Verified') + ')</span>'
         : '<span style="color:#dc2626;font-weight:bold;">❌ PENDING</span>';
 
-      if (currentCand.payment_status !== 'PAID') {
-        document.getElementById('pay-section').style.display = 'block';
-        document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
+      // Populate Payment Data
+      document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
+      if (currentCand.payment_status === 'PAID') {
+        document.getElementById('pay-controls').style.display = 'none';
+        document.getElementById('pay-already-done').style.display = 'block';
+      } else {
+        document.getElementById('pay-controls').style.display = 'block';
+        document.getElementById('pay-already-done').style.display = 'none';
       }
 
+      // Populate Admit Card Data
       if (currentCand.admit_card_issued) {
-        document.getElementById('admit-section').style.display = 'block';
+        document.getElementById('admit-ready-wrap').style.display = 'block';
+        document.getElementById('admit-pending-msg').style.display = 'none';
         document.getElementById('ac-logo').src = siteSettings.logo_url || '';
         document.getElementById('ac-org').textContent = siteSettings.site_title_hi || '';
         document.getElementById('ac-reg').textContent = currentCand.reg_no;
@@ -163,17 +208,73 @@
         document.getElementById('ac-center').textContent = siteSettings.exam_center || 'Online Proctored CBT';
         document.getElementById('ac-photo').src = currentCand.photo_url;
         document.getElementById('ac-sign').src = currentCand.sign_url;
+      } else {
+        document.getElementById('admit-ready-wrap').style.display = 'none';
+        document.getElementById('admit-pending-msg').style.display = 'block';
       }
 
+      // Populate Exam Data
       const examArea = document.getElementById('exam-action-area');
       if (currentCand.result_published) {
         examArea.innerHTML = `<p style="font-size:16px;color:#16a34a;font-weight:bold;">🏆 आपका परीक्षा परिणाम घोषित हो चुका है! प्राप्तांक (Score): ${currentCand.exam_score}</p>`;
       } else if (currentCand.exam_status === 'COMPLETED' || currentCand.exam_status === 'LOCKED') {
-        examArea.innerHTML = `<p style="color:#0b3c6d;font-weight:bold;">आपकी परीक्षा स्थिति: ${currentCand.exam_status} (परिणाम शीघ्र प्रकाशित होगा)</p>`;
+        examArea.innerHTML = `<p style="color:#dc2626;font-weight:bold;">आपकी परीक्षा स्थिति: ${currentCand.exam_status} (परिणाम शीघ्र प्रकाशित होगा)</p>`;
       } else if (currentCand.payment_status === 'PAID' && currentCand.exam_allowed) {
         examArea.innerHTML = `<a href="/exam.html?reg=${encodeURIComponent(currentCand.reg_no)}&dob=${encodeURIComponent(currentCand.dob)}"><button class="btn btn-exam">🚀 ऑनलाइन परीक्षा शुरू करें (Start CBT Exam)</button></a>`;
       } else {
-        examArea.innerHTML = `<p style="color:#64748b;">परीक्षा लिंक सक्रिय होने के लिए शुल्क भुगतान (PAID) व Admin अनुमति आवश्यक है।</p>`;
+        examArea.innerHTML = `<p style="color:#dc2626;font-weight:600;">परीक्षा लिंक सक्रिय होने के लिए शुल्क भुगतान (PAID) व Admin अनुमति आवश्यक है।</p>`;
+      }
+
+      // Apply Exclusive View based on clicked link (?tab=payment | admit | exam)
+      applyTabView(activeTab);
+    }
+
+    function applyTabView(mode) {
+      const paySec = document.getElementById('pay-section');
+      const examSec = document.getElementById('exam-section');
+      const admitSec = document.getElementById('admit-section');
+      const infoTbl = document.getElementById('cand-info-table');
+      const showAllBtn = document.getElementById('show-all-btn');
+
+      // Sabko pehle hide karein
+      paySec.style.display = 'none';
+      examSec.style.display = 'none';
+      admitSec.style.display = 'none';
+
+      if (mode === 'payment') {
+        // Sirf Payment hi dikhe, other kuch nahi
+        infoTbl.style.display = 'table';
+        paySec.style.display = 'block';
+        showAllBtn.style.display = 'inline-block';
+      } else if (mode === 'exam') {
+        // Sirf Exam ka hi poora dikhe, other nahi
+        infoTbl.style.display = 'none';
+        examSec.style.display = 'block';
+        showAllBtn.style.display = 'inline-block';
+      } else if (mode === 'admit') {
+        // Sirf Admit Card hi dikhe
+        infoTbl.style.display = 'none';
+        admitSec.style.display = 'block';
+        showAllBtn.style.display = 'inline-block';
+      } else {
+        // Full Dashboard (jab seedhe Candidate Login se aaye)
+        showFullDashboard();
+      }
+    }
+
+    function showFullDashboard() {
+      document.getElementById('cand-info-table').style.display = 'table';
+      document.getElementById('show-all-btn').style.display = 'none';
+      if (currentCand.payment_status !== 'PAID') {
+        document.getElementById('pay-section').style.display = 'block';
+      } else {
+        document.getElementById('pay-section').style.display = 'none';
+      }
+      document.getElementById('exam-section').style.display = 'block';
+      if (currentCand.admit_card_issued) {
+        document.getElementById('admit-section').style.display = 'block';
+      } else {
+        document.getElementById('admit-section').style.display = 'none';
       }
     }
 
