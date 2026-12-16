@@ -7,7 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, 'Segoe UI', sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f1f5f9; color: #0f172a; user-select: none; overflow-x: hidden; }
 
     /* Top TCS Header */
@@ -17,8 +17,9 @@
     /* Live Warning Banner */
     #live-warning-banner {
       display: none; position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
-      background: #dc2626; color: #fff; padding: 10px 22px; border-radius: 6px;
-      font-weight: 700; font-size: 14px; z-index: 9998; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+      background: #dc2626; color: #fff; padding: 11px 24px; border-radius: 6px;
+      font-weight: 700; font-size: 14.5px; z-index: 9998; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      border: 2px solid #fca5a5;
     }
 
     /* STEP 1: MAHATVAPURNA NIRDESH SCREEN */
@@ -50,9 +51,10 @@
 
     /* Right Panel: Camera + Candidate + TCS Palette */
     .right-panel { width: 24%; background: #e0f2fe; display: flex; flex-direction: column; }
-    .cam-box { background: #0f172a; padding: 8px; text-align: center; }
-    video { width: 100%; height: 135px; object-fit: cover; display: block; border-radius: 4px; background: #000; transform: scaleX(-1); }
-    .proctor-status { font-size: 11px; padding: 5px; margin-top: 5px; border-radius: 3px; background: #dcfce7; color: #166534; font-weight: 700; }
+    .cam-box { background: #0f172a; padding: 8px; text-align: center; position: relative; }
+    video { width: 100%; height: 145px; object-fit: cover; display: block; border-radius: 4px; background: #000; transform: scaleX(-1); border: 2px solid #22c55e; }
+    video.cam-danger { border-color: #ef4444; }
+    .proctor-status { font-size: 11.5px; padding: 5px; margin-top: 5px; border-radius: 3px; background: #dcfce7; color: #166534; font-weight: 700; }
     .proctor-warn { background: #fee2e2; color: #991b1b; }
     .cand-card { background: #fff; padding: 8px 12px; border-bottom: 1px solid #cbd5e1; font-size: 13px; }
     .palette-legend { background: #fff; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; border-bottom: 1px solid #cbd5e1; }
@@ -73,28 +75,33 @@
     .btn-prev { background: #475569; color: #fff; }
     .btn-submit { background: #0284c7; color: #fff; width: 100%; font-size: 15px; padding: 11px; }
 
-    /* BIG EXAM BLOCK POPUP MODAL */
-    #block-modal {
-      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95);
-      z-index: 99999; align-items: center; justify-content: center; padding: 20px;
+    /* DARK RED TEST LOCKED POPUP MODAL */
+    #lock-modal {
+      display: none; position: fixed; inset: 0; background: rgba(10, 15, 28, 0.92);
+      backdrop-filter: blur(4px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;
     }
-    .block-card {
-      background: #fff; max-width: 640px; width: 100%; border-radius: 12px;
-      border: 6px solid #dc2626; padding: 35px 28px; text-align: center;
-      box-shadow: 0 25px 50px rgba(220, 38, 38, 0.6); animation: shake 0.4s ease-in-out;
+    .lock-card {
+      background: #1f242d; max-width: 540px; width: 100%; border-radius: 12px;
+      border: 2px solid #ef4444; padding: 34px 28px; text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85); animation: popIn 0.25s ease-out;
     }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-10px); }
-      75% { transform: translateX(10px); }
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
-    .block-icon { font-size: 64px; margin-bottom: 10px; }
-    .block-title { color: #dc2626; font-size: 28px; font-weight: 900; margin-bottom: 12px; }
-    .block-reason {
-      background: #fef2f2; border: 2px solid #f87171; color: #991b1b;
-      padding: 15px; border-radius: 8px; font-size: 18px; font-weight: 700; margin: 15px 0;
+    .lock-icon {
+      width: 58px; height: 58px; margin: 0 auto 14px; background: rgba(239, 68, 68, 0.15);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px;
     }
-    .block-desc { color: #334155; font-size: 15px; line-height: 1.6; margin-bottom: 22px; }
+    .lock-title { color: #ff2e55; font-size: 26px; font-weight: 800; line-height: 1.35; margin-bottom: 14px; }
+    .lock-reason { color: #f1f5f9; font-size: 15.5px; line-height: 1.6; margin-bottom: 16px; }
+    .lock-subnote { color: #facc15; font-size: 14px; font-weight: 600; line-height: 1.5; margin-bottom: 24px; }
+    .btn-submit-locked {
+      background: #e11d48; color: #fff; border: none; width: 100%; padding: 14px 20px;
+      font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer;
+      box-shadow: 0 4px 15px rgba(225, 29, 72, 0.45);
+    }
+    .btn-submit-locked:hover { background: #be123c; }
 
     @media (max-width: 850px) {
       #exam-area { flex-direction: column; height: auto; }
@@ -118,11 +125,11 @@
     <div class="inst-banner">महत्वपूर्ण निर्देश (Important Instructions) — कृपया ध्यानपूर्वक पढ़ें</div>
     <ol class="inst-list">
       <li>परीक्षा की कुल अवधि स्क्रीन के दाईं ओर शीर्ष पर उल्टी गिनती (Countdown Timer) के रूप में दिखाई देगी।</li>
-      <li><strong>AI Live Proctoring नियम (अति महत्वपूर्ण):</strong>
+      <li><strong>सख्त AI Proctoring नियम (अति महत्वपूर्ण — उल्लंघन पर तुरंत TEST LOCK):</strong>
         <ul style="margin-left:20px; margin-top:4px;">
-          <li>परीक्षा के दौरान वेबकैम (Camera) और माइक्रोफोन (Mic) चालू रखना अनिवार्य है।</li>
-          <li>यदि परीक्षा के दौरान <strong>कैमरे के सामने मोबाइल फोन</strong> दिखाई देता है, तो परीक्षा तुरंत <strong>BLOCK (LOCK)</strong> कर दी जाएगी।</li>
-          <li>यदि लगातार <strong>5 मिनट (300 सेकंड) तक कैमरे के सामने आपका चेहरा नहीं दिखता है</strong>, तो परीक्षा स्वतः <strong>BLOCK (LOCK)</strong> हो जाएगी।</li>
+          <li>परीक्षा के दौरान कैमरे के सामने आपका <strong>पूरा चेहरा (Full Face)</strong> स्पष्ट रूप से दिखाई देना अनिवार्य है। यदि चेहरा गायब होता है या <strong>आधा चेहरा (Half Face)</strong> दिखता है, तो <strong>5 सेकंड में टेस्ट LOCK</strong> कर दिया जाएगा।</li>
+          <li>यदि परीक्षा के दौरान <strong>कैमरे के सामने मोबाइल फोन</strong> दिखाई देता है, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
+          <li>यदि आप परीक्षा के दौरान <strong>ब्राउज़र को Minimize करते हैं, Tab बदलते हैं या दूसरी विंडो खोलते हैं</strong>, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
           <li>3 बार से अधिक बातचीत या तेज़ शोर पाए जाने पर भी टेस्ट लॉक हो जाएगा।</li>
         </ul>
       </li>
@@ -143,7 +150,7 @@
     <div class="decl-box">
       <label style="cursor:pointer;">
         <input type="checkbox" id="agree-check" onchange="document.getElementById('begin-btn').disabled = !this.checked;">
-        <strong>घोषणा:</strong> मैंने सभी महत्वपूर्ण निर्देश एवं AI कैमरा निगरानी के नियम पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए तैयार हूँ।
+        <strong>घोषणा:</strong> मैंने सभी महत्वपूर्ण निर्देश एवं AI कैमरा निगरानी के नियम पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए सहमत हूँ।
       </label>
     </div>
 
@@ -201,20 +208,19 @@
     </div>
   </div>
 
-  <!-- BIG EXAM BLOCK WARNING POPUP -->
-  <div id="block-modal">
-    <div class="block-card">
-      <div class="block-icon">🚫⚠️</div>
-      <div class="block-title">EXAM BLOCKED (परीक्षा रद्द / लॉक)</div>
-      <div class="block-reason" id="block-reason-text">
-        अनुचित गतिविधि पाई गई है!
+  <!-- DARK RED TEST LOCKED POPUP MODAL -->
+  <div id="lock-modal">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-title">आपका टेस्ट लॉक (TEST LOCKED) कर दिया गया है!</div>
+      <div class="lock-reason" id="lock-reason-text">
+        चेहरा न दिखने या आधा चेहरा (Half Face) दिखने के कारण आपका Exam Lock कर दिया गया है।
       </div>
-      <p class="block-desc">
-        AI Proctoring नियमों के उल्लंघन के कारण आपका ऑनलाइन टेस्ट तुरंत प्रभाव से <strong>BLOCK</strong> कर दिया गया है और आपकी उत्तर पुस्तिका सर्वर पर <strong>LOCK</strong> हो गई है।<br>
-        पुनः परीक्षा देने के लिए केवल <strong>Master Admin</strong> ही आपका टेस्ट Reset कर सकते हैं।
-      </p>
-      <button onclick="location.href='/login.html?reg=' + encodeURIComponent(reg_no)" style="background:#dc2626; color:#fff; border:none; padding:12px 28px; font-size:16px; font-weight:700; border-radius:6px; cursor:pointer;">
-        डैशबोर्ड पर वापस जाएं
+      <div class="lock-subnote">
+        अब आप आगे कोई प्रश्न हल नहीं कर सकते। कृपया नीचे बटन दबाकर अपना पेपर सबमिट करें।
+      </div>
+      <button class="btn-submit-locked" onclick="redirectAfterLock()">
+        🚀 परीक्षा सबमिट करें (Submit Locked Test)
       </button>
     </div>
   </div>
@@ -222,7 +228,8 @@
   <script>
     const qsParams = new URLSearchParams(location.search);
     const reg_no = qsParams.get('reg'), dob = qsParams.get('dob');
-    let questions = [], answers = {}, qStatus = {}, idx = 0, timeLeft = 1800, submitted = false;
+    let questions = [], answers = {}, qStatus = {}, idx = 0, timeLeft = 1800;
+    let examStarted = false, isLockedOrSubmitted = false;
     let faceMissingSec = 0, noiseStrikes = 0, noiseCooldown = false;
     let cocoModel = null;
 
@@ -249,10 +256,38 @@
       const ok = await initProctoring();
       if (!ok) return;
 
+      examStarted = true;
       document.getElementById('instruction-screen').style.display = 'none';
       document.getElementById('exam-area').style.display = 'flex';
+      setupBrowserMinimizeDetection();
       renderQ();
       setInterval(tickTimer, 1000);
+    }
+
+    // RULE: Browser Minimize / Tab Switch / Window Blur -> Immediate Test Lock
+    function setupBrowserMinimizeDetection() {
+      document.addEventListener('visibilitychange', () => {
+        if (examStarted && !isLockedOrSubmitted && document.hidden) {
+          lockExamNow('परीक्षा के दौरान ब्राउज़र Minimize करने या Tab बदलने के कारण आपका Exam Lock कर दिया गया है।');
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (examStarted && !isLockedOrSubmitted) {
+          lockExamNow('परीक्षा के दौरान ब्राउज़र विंडो से बाहर जाने (Minimize / Switch) के कारण आपका Exam Lock कर दिया गया है।');
+        }
+      });
+    }
+
+    // Full Face Check (Ensures face is centered & complete, not half/cropped at edges)
+    function isFullFaceInsideFrame(box, videoW, videoH) {
+      if (!box || !videoW || !videoH) return false;
+      const [x, y, w, h] = box;
+      const marginX = videoW * 0.03;
+      const marginY = videoH * 0.03;
+      const notCutAtEdges = x > marginX && y > marginY && (x + w) < (videoW - marginX) && (y + h) < (videoH - marginY);
+      const properSize = (w >= videoW * 0.14) && (h >= videoH * 0.18);
+      return notCutAtEdges && properSize;
     }
 
     async function initProctoring() {
@@ -270,72 +305,89 @@
           statusEl.textContent = '🟢 कैमरा व माइक निगरानी सक्रिय';
         }
 
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
         const detector = ('FaceDetector' in window) ? new FaceDetector({ fastMode: true }) : null;
 
+        // Har 1 second mein Full Face (5s limit) + Mobile Phone check
         setInterval(async () => {
-          if (submitted || video.readyState < 2) return;
-          let faceOrPersonPresent = false;
-          let mobileDetected = false;
+          if (!examStarted || isLockedOrSubmitted || video.readyState < 2) return;
 
+          const vw = video.videoWidth || 640;
+          const vh = video.videoHeight || 480;
+          let fullFaceDetected = false;
+          let mobileDetected = false;
+          let statusWarningReason = 'चेहरा नहीं दिख रहा या आधा चेहरा (Half Face) दिख रहा है!';
+
+          // 1. Check Mobile Phone & Person via COCO-SSD
           if (cocoModel) {
             try {
               const preds = await cocoModel.detect(video);
               preds.forEach(p => {
-                if (p.class === 'person' && p.score > 0.45) faceOrPersonPresent = true;
-                if (p.class === 'cell phone' && p.score > 0.45) mobileDetected = true;
+                if (p.class === 'cell phone' && p.score > 0.42) {
+                  mobileDetected = true;
+                }
+                if (p.class === 'person' && p.score > 0.50) {
+                  // Check if person's head/upper body isn't cut off at edges
+                  const [px, py, pw, ph] = p.bbox;
+                  if (px > vw * 0.02 && (px + pw) < vw * 0.98 && py < vh * 0.55) {
+                    fullFaceDetected = true;
+                  }
+                }
               });
             } catch (e) {}
           }
 
-          if (!faceOrPersonPresent) {
-            if (detector) {
-              try {
-                const faces = await detector.detect(video);
-                faceOrPersonPresent = faces.length > 0;
-              } catch (e) {}
-            } else if (!cocoModel) {
-              canvas.width = 64; canvas.height = 48;
-              ctx.drawImage(video, 0, 0, 64, 48);
-              const frame = ctx.getImageData(0, 0, 64, 48).data;
-              let brightness = 0;
-              for (let i = 0; i < frame.length; i += 4) brightness += (frame[i] + frame[i+1] + frame[i+2]) / 3;
-              faceOrPersonPresent = (brightness / (64 * 48)) > 22;
-            }
+          // 2. Precise Face Bounding Box check via Browser FaceDetector (if supported)
+          if (detector) {
+            try {
+              const faces = await detector.detect(video);
+              if (faces.length > 0) {
+                const b = faces[0].boundingBox;
+                fullFaceDetected = isFullFaceInsideFrame([b.x, b.y, b.width, b.height], vw, vh);
+                if (!fullFaceDetected) {
+                  statusWarningReason = 'आधा चेहरा (Half Face) दिख रहा है! पूरा चेहरा कैमरे के बीच रखें।';
+                }
+              } else {
+                fullFaceDetected = false;
+              }
+            } catch (e) {}
           }
 
+          // RULE 1: Mobile Phone Detected -> Immediate Lock
           if (mobileDetected) {
-            blockExamWithPopup('चेतावनी: कैमरे के सामने मोबाइल फोन (Mobile Phone) पाया गया है!');
+            lockExamNow('कैमरे के सामने मोबाइल फोन (Mobile Phone) पाए जाने के कारण आपका Exam Lock कर दिया गया है।');
             return;
           }
 
+          // RULE 2: Face Missing or Half Face for 5 Seconds -> Lock
           const warnBanner = document.getElementById('live-warning-banner');
-          if (!faceOrPersonPresent) {
+          if (!fullFaceDetected) {
             faceMissingSec++;
+            video.classList.add('cam-danger');
             statusEl.className = 'proctor-status proctor-warn';
-            statusEl.textContent = `⚠️ चेहरा नहीं दिख रहा! (${faceMissingSec}/300s)`;
+            statusEl.textContent = `⚠️ पूरा चेहरा नहीं दिख रहा! (${faceMissingSec}/5s)`;
             warnBanner.style.display = 'block';
-            warnBanner.textContent = `⚠️ चेतावनी: कैमरे के सामने आपका चेहरा नहीं दिख रहा है! (${faceMissingSec} / 300 सेकंड के बाद परीक्षा BLOCK हो जाएगी)`;
+            warnBanner.textContent = `⚠️ चेतावनी: ${statusWarningReason} (${faceMissingSec} / 5 सेकंड में Exam Lock हो जाएगा!)`;
 
-            if (faceMissingSec >= 300) {
-              blockExamWithPopup('चेतावनी: लगातार 5 मिनट (300 सेकंड) तक कैमरे के सामने आपका चेहरा नहीं दिखा!');
+            if (faceMissingSec >= 5) {
+              lockExamNow('चेहरा न दिखने या आधा चेहरा (Half Face) दिखने की 5 सेकंड की सीमा पूरी होने के कारण आपका Exam Lock कर दिया गया है।');
             }
           } else {
             faceMissingSec = 0;
+            video.classList.remove('cam-danger');
             warnBanner.style.display = 'none';
             statusEl.className = 'proctor-status';
-            statusEl.textContent = `🟢 AI निगरानी सक्रिय | Noise: ${noiseStrikes}/3`;
+            statusEl.textContent = `🟢 AI निगरानी: Full Face OK | Noise: ${noiseStrikes}/3`;
           }
         }, 1000);
 
+        // Microphone Noise / Talking Detection (3 Strikes = Lock)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const analyser = audioCtx.createAnalyser();
         audioCtx.createMediaStreamSource(stream).connect(analyser);
         const dataArr = new Uint8Array(analyser.frequencyBinCount);
 
         setInterval(() => {
-          if (submitted || noiseCooldown) return;
+          if (!examStarted || isLockedOrSubmitted || noiseCooldown) return;
           analyser.getByteFrequencyData(dataArr);
           const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
           if (avg > 58) {
@@ -343,7 +395,7 @@
             noiseCooldown = true;
             setTimeout(() => { noiseCooldown = false; }, 3500);
             if (noiseStrikes >= 3) {
-              blockExamWithPopup('चेतावनी: 3 बार आवाज़/बातचीत पाए जाने के कारण आपका टेस्ट LOCK कर दिया गया है!');
+              lockExamNow('3 बार आवाज़/बातचीत पाए जाने के कारण आपका Exam Lock कर दिया गया है।');
             } else {
               alert(`⚠️ चेतावनी (${noiseStrikes}/3): परीक्षा के दौरान बोलना या शोर करना वर्जित है!`);
             }
@@ -357,18 +409,26 @@
       }
     }
 
-    async function blockExamWithPopup(reasonText) {
-      if (submitted) return;
-      submitted = true;
-      document.getElementById('live-warning-banner').style.display = 'none';
-      document.getElementById('block-reason-text').textContent = reasonText;
-      document.getElementById('block-modal').style.display = 'flex';
+    async function lockExamNow(reasonText) {
+      if (isLockedOrSubmitted) return;
+      isLockedOrSubmitted = true;
 
-      await fetch('/api/exam/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no, answers, status: 'LOCKED', reason: reasonText })
-      });
+      document.getElementById('live-warning-banner').style.display = 'none';
+      document.getElementById('lock-reason-text').textContent = reasonText;
+      document.getElementById('lock-modal').style.display = 'flex';
+
+      // Turant backend par status = LOCKED save karein
+      try {
+        await fetch('/api/exam/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reg_no, answers, status: 'LOCKED', reason: reasonText })
+        });
+      } catch (e) {}
+    }
+
+    function redirectAfterLock() {
+      location.href = '/login.html?reg=' + encodeURIComponent(reg_no);
     }
 
     function renderQ() {
@@ -432,7 +492,7 @@
     }
 
     function tickTimer() {
-      if (submitted) return;
+      if (isLockedOrSubmitted) return;
       timeLeft--;
       const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
       const s = String(timeLeft % 60).padStart(2, '0');
@@ -441,11 +501,11 @@
     }
 
     async function finishExam(status, reason = '') {
-      if (submitted) return;
+      if (isLockedOrSubmitted) return;
       if (status === 'COMPLETED' && reason === 'Submitted by Candidate') {
-        if (!confirm('Kya aap waqai exam final submit karna chahte hain?')) return;
+        if (!confirm('क्या आप वाकई परीक्षा फाइनल सबमिट करना चाहते हैं?')) return;
       }
-      submitted = true;
+      isLockedOrSubmitted = true;
       await fetch('/api/exam/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
