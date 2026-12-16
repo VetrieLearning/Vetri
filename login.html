@@ -21,6 +21,11 @@
     .info-table td, .info-table th { border: 1px solid #cbd5e1; padding: 9px; font-size: 14px; }
     .admit-box { border: 2px solid #0b3c6d; padding: 20px; margin-top: 20px; background: #fff; }
     .mode-badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 4px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px; }
+    .manual-pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; margin-top: 15px; }
+    .bank-box, .qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; }
+    .qr-box { text-align: center; }
+    .qr-box img { width: 185px; height: 185px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px; }
+    .copy-btn { background: #e2e8f0; color: #0f172a; border: none; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 700; margin-left: 6px; }
     @media print {
       body * { visibility: hidden; }
       #admit-print-area, #admit-print-area * { visibility: visible; }
@@ -68,10 +73,47 @@
     <div id="pay-section" style="margin-top:20px;padding:20px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;display:none;">
       <h3 style="margin-top:0;color:#92400e;">💳 ऑनलाइन आवेदन शुल्क भुगतान (<span id="pay-amt"></span>)</h3>
       <div id="pay-controls">
-        <p style="font-size:13.5px;">शुल्क जमा होते ही आपका एडमिट कार्ड स्वतः जारी हो जाएगा।</p>
-        <button class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
-        <button class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn btn-payu" onclick="payWithPayU()">Pay via PayU Money</button>
+          <button class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
+        </div>
+
+        <!-- QR Code & Direct Bank Account Transfer -->
+        <div class="manual-pay-grid" id="manual-pay-grid">
+          <div class="qr-box" id="qr-display-box" style="display:none;">
+            <strong style="color:#0b3c6d;display:block;margin-bottom:8px;">📱 Scan QR Code to Pay (<span id="qr-fee-txt"></span>)</strong>
+            <img id="cand-qr-img" src="" alt="Payment QR Code">
+            <div id="cand-upi-txt" style="margin-top:8px;font-size:13px;font-weight:bold;color:#1e293b;"></div>
+          </div>
+
+          <div class="bank-box" id="bank-display-box" style="display:none;">
+            <strong style="color:#0b3c6d;display:block;margin-bottom:10px;font-size:15px;">🏦 Direct Bank Account Transfer (NEFT / IMPS / UPI)</strong>
+            <div style="font-size:13.5px;line-height:1.9;">
+              <div><strong>खाताधारक (A/c Name):</strong> <span id="b-holder"></span></div>
+              <div><strong>बैंक का नाम (Bank):</strong> <span id="b-name"></span></div>
+              <div>
+                <strong>खाता संख्या (A/c No.):</strong> <span id="b-acc" style="font-weight:700;color:#0f172a;"></span>
+                <button class="copy-btn" onclick="copyText('b-acc')">Copy</button>
+              </div>
+              <div>
+                <strong>IFSC Code:</strong> <span id="b-ifsc" style="font-weight:700;color:#0f172a;"></span>
+                <button class="copy-btn" onclick="copyText('b-ifsc')">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UTR Submission Box -->
+        <div id="utr-submit-box" style="margin-top:15px;background:#fff;padding:14px;border-radius:6px;border:1px solid #cbd5e1;display:none;">
+          <label style="color:#0b3c6d;">QR या Bank Account से भुगतान करने के बाद UTR / Transaction ID दर्ज कर सबमिट करें:</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input id="utr-input" placeholder="12 अंकों का UTR / Ref No. लिखें" style="margin-bottom:0;flex:1;min-width:220px;">
+            <button class="btn" style="background:#16a34a;" onclick="submitManualUTR()">✅ भुगतान विवरण सबमिट करें</button>
+          </div>
+          <div id="utr-status-msg" style="margin-top:8px;font-size:13px;font-weight:bold;color:#0369a1;"></div>
+        </div>
       </div>
+
       <div id="pay-already-done" style="display:none;color:#166534;font-weight:bold;font-size:15px;">
         ✅ आपका आवेदन शुल्क सफलतापूर्वक जमा (PAID) हो चुका है! अब आपको दोबारा भुगतान करने की आवश्यकता नहीं है।
       </div>
@@ -133,11 +175,10 @@
   <script>
     let currentCand = null, siteSettings = {};
     const params = new URLSearchParams(location.search);
-    const activeTab = (params.get('tab') || '').toLowerCase(); // 'payment', 'admit', 'exam', ya '' (all)
+    const activeTab = (params.get('tab') || '').toLowerCase();
 
     if (params.get('reg')) document.getElementById('reg_no').value = params.get('reg');
 
-    // Login box par bhi dikhayein ki kis cheez ke liye login ho raha hai
     const badgeEl = document.getElementById('login-mode-badge');
     const headingEl = document.getElementById('login-heading');
     if (activeTab === 'payment') {
@@ -152,6 +193,12 @@
       badgeEl.style.display = 'inline-block';
       badgeEl.textContent = '🖥️ ऑनलाइन परीक्षा पोर्टल (CBT Exam)';
       headingEl.textContent = 'ऑनलाइन परीक्षा शुरू करने हेतु लॉगिन करें';
+    }
+
+    function copyText(elId) {
+      const txt = document.getElementById(elId).textContent;
+      navigator.clipboard.writeText(txt);
+      alert('Copied: ' + txt);
     }
 
     async function candLogin() {
@@ -172,7 +219,6 @@
       document.getElementById('login-box').style.display = 'none';
       document.getElementById('dash-box').style.display = 'block';
 
-      // Fill basic info
       document.getElementById('d-name').textContent = currentCand.full_name;
       document.getElementById('d-reg').textContent = currentCand.reg_no;
       document.getElementById('d-post').textContent = currentCand.post_name;
@@ -183,14 +229,39 @@
         ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID (' + (currentCand.payment_gateway || 'Verified') + ')</span>'
         : '<span style="color:#dc2626;font-weight:bold;">❌ PENDING</span>';
 
-      // Populate Payment Data
+      // Populate Payment Data (Gateway + QR + Direct Bank Account)
       document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
+      document.getElementById('qr-fee-txt').textContent = '₹' + currentCand.fee_amount;
+
       if (currentCand.payment_status === 'PAID') {
         document.getElementById('pay-controls').style.display = 'none';
         document.getElementById('pay-already-done').style.display = 'block';
       } else {
         document.getElementById('pay-controls').style.display = 'block';
         document.getElementById('pay-already-done').style.display = 'none';
+
+        let hasManualOption = false;
+        if (siteSettings.qr_code_url) {
+          document.getElementById('qr-display-box').style.display = 'block';
+          document.getElementById('cand-qr-img').src = siteSettings.qr_code_url;
+          document.getElementById('cand-upi-txt').textContent = siteSettings.upi_id ? `UPI ID: ${siteSettings.upi_id}` : '';
+          hasManualOption = true;
+        }
+        if (siteSettings.bank_account_no || siteSettings.bank_ifsc) {
+          document.getElementById('bank-display-box').style.display = 'block';
+          document.getElementById('b-holder').textContent = siteSettings.bank_holder_name || siteSettings.site_title_hi || '';
+          document.getElementById('b-name').textContent = siteSettings.bank_name || '';
+          document.getElementById('b-acc').textContent = siteSettings.bank_account_no || '';
+          document.getElementById('b-ifsc').textContent = siteSettings.bank_ifsc || '';
+          hasManualOption = true;
+        }
+        if (hasManualOption) {
+          document.getElementById('utr-submit-box').style.display = 'block';
+          if (currentCand.txnid) {
+            document.getElementById('utr-input').value = currentCand.txnid;
+            document.getElementById('utr-status-msg').textContent = `⏳ आपका UTR (${currentCand.txnid}) सबमिट हो चुका है। Admin सत्यापन के बाद PAID अपडेट होगा।`;
+          }
+        }
       }
 
       // Populate Admit Card Data
@@ -225,8 +296,24 @@
         examArea.innerHTML = `<p style="color:#dc2626;font-weight:600;">परीक्षा लिंक सक्रिय होने के लिए शुल्क भुगतान (PAID) व Admin अनुमति आवश्यक है।</p>`;
       }
 
-      // Apply Exclusive View based on clicked link (?tab=payment | admit | exam)
       applyTabView(activeTab);
+    }
+
+    async function submitManualUTR() {
+      const utr = document.getElementById('utr-input').value.trim();
+      if (!utr) return alert('कृपया UTR / Transaction Number दर्ज करें!');
+      const res = await fetch('/api/candidate/submit-utr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no: currentCand.reg_no, dob: currentCand.dob, txnid: utr })
+      });
+      const out = await res.json();
+      if (out.success) {
+        alert('✅ आपका UTR / Transaction ID सबमिट हो गया है! Admin सत्यापन के बाद आपका शुल्क PAID हो जाएगा।');
+        document.getElementById('utr-status-msg').textContent = `⏳ आपका UTR (${utr}) सबमिट हो चुका है। Admin सत्यापन प्रतीक्षारत।`;
+      } else {
+        alert('❌ Error: ' + (out.error || 'Failed'));
+      }
     }
 
     function applyTabView(mode) {
@@ -236,28 +323,23 @@
       const infoTbl = document.getElementById('cand-info-table');
       const showAllBtn = document.getElementById('show-all-btn');
 
-      // Sabko pehle hide karein
       paySec.style.display = 'none';
       examSec.style.display = 'none';
       admitSec.style.display = 'none';
 
       if (mode === 'payment') {
-        // Sirf Payment hi dikhe, other kuch nahi
         infoTbl.style.display = 'table';
         paySec.style.display = 'block';
         showAllBtn.style.display = 'inline-block';
       } else if (mode === 'exam') {
-        // Sirf Exam ka hi poora dikhe, other nahi
         infoTbl.style.display = 'none';
         examSec.style.display = 'block';
         showAllBtn.style.display = 'inline-block';
       } else if (mode === 'admit') {
-        // Sirf Admit Card hi dikhe
         infoTbl.style.display = 'none';
         admitSec.style.display = 'block';
         showAllBtn.style.display = 'inline-block';
       } else {
-        // Full Dashboard (jab seedhe Candidate Login se aaye)
         showFullDashboard();
       }
     }
@@ -265,17 +347,9 @@
     function showFullDashboard() {
       document.getElementById('cand-info-table').style.display = 'table';
       document.getElementById('show-all-btn').style.display = 'none';
-      if (currentCand.payment_status !== 'PAID') {
-        document.getElementById('pay-section').style.display = 'block';
-      } else {
-        document.getElementById('pay-section').style.display = 'none';
-      }
+      document.getElementById('pay-section').style.display = currentCand.payment_status !== 'PAID' ? 'block' : 'none';
       document.getElementById('exam-section').style.display = 'block';
-      if (currentCand.admit_card_issued) {
-        document.getElementById('admit-section').style.display = 'block';
-      } else {
-        document.getElementById('admit-section').style.display = 'none';
-      }
+      document.getElementById('admit-section').style.display = currentCand.admit_card_issued ? 'block' : 'none';
     }
 
     async function payWithPayU() {
