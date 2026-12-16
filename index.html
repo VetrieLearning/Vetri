@@ -126,7 +126,7 @@
       <li><a href="/apply.html" style="background:#16a34a;">ऑनलाइन आवेदन (Apply)</a></li>
       <li><a onclick="openPage('calendar')">परीक्षा कैलेंडर</a></li>
       <li><a onclick="openPage('syllabus')">पाठ्यक्रम (Syllabus)</a></li>
-      <li><a onclick="filterTab('result')">चयन परिणाम</a></li>
+      <li><a onclick="openPage('result')">चयन परिणाम</a></li>
       <li><a onclick="openPage('contact')">संपर्क करें</a></li>
     </ul>
   </nav>
@@ -144,7 +144,7 @@
         <span id="page-view-title">शीर्षक</span>
         <button onclick="showHome()" style="background:#fff;color:#0b3c6d;border:none;padding:4px 10px;border-radius:3px;cursor:pointer;font-weight:bold;">← मुख्य पृष्ठ</button>
       </div>
-      <div class="card-body" id="page-view-content" style="font-size:15px; line-height:1.8; text-align:justify;"></div>
+      <div class="card-body" id="page-view-content" style="font-size:15px; line-height:1.8; text-align:justify; white-space:pre-line;"></div>
     </div>
 
     <div class="grid-3" id="home-grid">
@@ -324,19 +324,29 @@
       `).join('');
     }
 
-    function filterTab(category) {
-      showHome();
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        if (b.getAttribute('onclick').includes(category)) renderNotices(category, b);
-      });
-    }
-
     function openPage(slug) {
       const page = (siteData.pages || []).find(p => p.slug === slug);
+      let rawContent = page ? page.content : '';
+
+      // Agar Admin ne Direct Redirect Link set kiya hai toh seedha us link par bhejein
+      const match = rawContent.match(/^<!--REDIRECT:(.*?)-->\n?/);
+      if (match && match[1]) {
+        window.open(match[1], '_blank');
+        return;
+      }
+
+      const defaultTitles = {
+        about: 'संस्था का परिचय',
+        calendar: 'परीक्षा कैलेंडर',
+        syllabus: 'पाठ्यक्रम (Syllabus)',
+        result: 'चयन परिणाम',
+        contact: 'संपर्क करें'
+      };
+
       document.getElementById('home-grid').style.display = 'none';
       document.getElementById('dynamic-page-view').style.display = 'block';
-      document.getElementById('page-view-title').textContent = page ? page.title : slug.toUpperCase();
-      document.getElementById('page-view-content').innerHTML = page ? page.content : '<p>सामग्री उपलब्ध नहीं है।</p>';
+      document.getElementById('page-view-title').textContent = (page && page.title) ? page.title : (defaultTitles[slug] || slug.toUpperCase());
+      document.getElementById('page-view-content').innerHTML = rawContent || '<p>सामग्री जल्द ही अपडेट की जाएगी।</p>';
     }
 
     function showHome() {
