@@ -128,6 +128,15 @@ export default {
         return json({ success: true, candidate: cand, settings });
       }
 
+      // 3B. CANDIDATE MANUAL QR / BANK UTR SUBMIT
+      if (path === 'candidate/submit-utr' && method === 'POST') {
+        const { reg_no, dob, txnid } = await request.json();
+        if (!reg_no || !dob || !txnid) return json({ error: 'अधूरा विवरण!' }, 400);
+        await env.DB.prepare("UPDATE candidates SET txnid = ?, payment_gateway = 'QR / Bank Transfer' WHERE UPPER(reg_no) = UPPER(?) AND dob = ?")
+          .bind(txnid.trim(), reg_no.trim(), dob.trim()).run();
+        return json({ success: true });
+      }
+
       // 4. PAYU HASH GENERATOR
       if (path === 'payu/init' && method === 'POST') {
         const { reg_no } = await request.json();
@@ -287,7 +296,7 @@ export default {
         return json({ success: true });
       }
 
-      // NEW: Admin Bulk Candidate Data Import (JSON / CSV)
+      // Admin Bulk Candidate Data Import
       if (path === 'admin/candidates/import' && method === 'POST') {
         const { records } = await request.json();
         if (!Array.isArray(records) || !records.length) {
