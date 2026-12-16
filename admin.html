@@ -38,6 +38,13 @@
     .official-preview-box img { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; border: 2px solid #0b3c6d; }
     .qr-preview-box img { width: 135px; height: 135px; object-fit: contain; display: block; }
 
+    .toggle-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+      background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 16px;
+    }
+    .toggle-card { background: #fff; border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 6px; }
+    .toggle-card select { margin-bottom: 0; font-weight: 700; }
+
     .cand-toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
       background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 6px; margin-bottom: 12px;
@@ -117,7 +124,7 @@
         <button class="btn" onclick="saveSettings()">💾 सभी सेटिंग्स सेव करें</button>
       </div>
 
-      <!-- TAB 2: FEES, DIRECT BANK ACCOUNT, QR CODE & PAYMENT GATEWAYS -->
+      <!-- TAB 2: FEES, ON/OFF CONTROLS, DIRECT BANK ACCOUNT, QR CODE & GATEWAYS -->
       <div id="t-fees" class="panel">
         <h3>श्रेणीवार आवेदन शुल्क (UR, EWS, OBC, SC, ST) व रजिस्ट्रेशन क्रम</h3>
         <div class="form-grid">
@@ -131,12 +138,45 @@
         </div>
 
         <hr style="margin:18px 0;">
+        <h3>🎛️ Payment Options ON / OFF कंट्रोल (छात्र को कौन-सा विकल्प दिखे)</h3>
+        <div class="toggle-bar">
+          <div class="toggle-card">
+            <label>🏦 Direct Bank Account</label>
+            <select id="s-enable_bank" onchange="styleToggleSelect(this)">
+              <option value="ON">🟢 ON (दिखाएं)</option>
+              <option value="OFF">🔴 OFF (बंद करें)</option>
+            </select>
+          </div>
+          <div class="toggle-card">
+            <label>📱 QR Code / UPI</label>
+            <select id="s-enable_qr" onchange="styleToggleSelect(this)">
+              <option value="ON">🟢 ON (दिखाएं)</option>
+              <option value="OFF">🔴 OFF (बंद करें)</option>
+            </select>
+          </div>
+          <div class="toggle-card">
+            <label>💳 PayU Money Gateway</label>
+            <select id="s-enable_payu" onchange="styleToggleSelect(this)">
+              <option value="ON">🟢 ON (दिखाएं)</option>
+              <option value="OFF">🔴 OFF (बंद करें)</option>
+            </select>
+          </div>
+          <div class="toggle-card">
+            <label>💠 Razorpay Gateway</label>
+            <select id="s-enable_razorpay" onchange="styleToggleSelect(this)">
+              <option value="ON">🟢 ON (दिखाएं)</option>
+              <option value="OFF">🔴 OFF (बंद करें)</option>
+            </select>
+          </div>
+        </div>
+
+        <hr style="margin:18px 0;">
         <h3>🏦 Direct Bank Account व QR Code भुगतान विवरण</h3>
         <div class="form-grid">
           <div><label>Account Holder Name (खाताधारक का नाम)</label><input id="s-bank_holder_name" placeholder="जैसे: VETRI E-LEARNING"></div>
-          <div><label>Bank Name (बैंक का नाम)</label><input id="s-bank_name" placeholder="जैसे: State Bank of India"></div>
+          <div><label>Bank Name (बैंक का नाम)</label><input id="s-bank_name" placeholder="जैसे: INDIAN BANK"></div>
           <div><label>Account Number (खाता संख्या)</label><input id="s-bank_account_no" placeholder="बैंक अकाउंट नंबर दर्ज करें"></div>
-          <div><label>IFSC Code</label><input id="s-bank_ifsc" placeholder="जैसे: SBIN0001234" oninput="this.value=this.value.toUpperCase()"></div>
+          <div><label>IFSC Code</label><input id="s-bank_ifsc" placeholder="जैसे: IDIB000K609" oninput="this.value=this.value.toUpperCase()"></div>
           <div><label>UPI ID (वैकल्पिक)</label><input id="s-upi_id" placeholder="जैसे: vetri@upi"></div>
         </div>
 
@@ -163,7 +203,7 @@
           <div><label>Razorpay Key ID (rzp_live_...)</label><input id="s-razorpay_key_id"></div>
           <div><label>Razorpay Key Secret</label><input id="s-razorpay_key_secret"></div>
         </div>
-        <button class="btn" onclick="saveSettings()">💾 शुल्क, Bank Account, QR व API Keys सेव करें</button>
+        <button class="btn" onclick="saveSettings()">💾 शुल्क, ON/OFF, Bank Account, QR व API Keys सेव करें</button>
       </div>
 
       <!-- TAB 3: CANDIDATES, SEARCH, IMPORT/EXPORT, ADMIT CARD & EXAM CONTROL -->
@@ -314,6 +354,18 @@
       await loadAll();
     }
 
+    function styleToggleSelect(el) {
+      if (el.value === 'OFF') {
+        el.style.background = '#fee2e2';
+        el.style.color = '#991b1b';
+        el.style.borderColor = '#ef4444';
+      } else {
+        el.style.background = '#dcfce7';
+        el.style.color = '#166534';
+        el.style.borderColor = '#22c55e';
+      }
+    }
+
     function uploadImageFile(input, settingKey, previewId, maxH = 140) {
       const file = input.files[0];
       if (!file) return;
@@ -351,6 +403,14 @@
       if (s.right_logo_url) document.getElementById('prev-right-logo').src = s.right_logo_url;
       if (s.official_photo) document.getElementById('prev-official-photo').src = s.official_photo;
       if (s.qr_code_url) document.getElementById('prev-qr-code').src = s.qr_code_url;
+
+      ['enable_bank', 'enable_qr', 'enable_payu', 'enable_razorpay'].forEach(id => {
+        const el = document.getElementById('s-' + id);
+        if (el) {
+          if (!s[id]) el.value = 'ON';
+          styleToggleSelect(el);
+        }
+      });
 
       renderCandidatesTable();
 
