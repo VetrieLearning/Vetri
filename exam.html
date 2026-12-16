@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VETRI e-Learning | TCS iON AI Proctored CBT Exam</title>
-  <!-- TensorFlow.js & COCO-SSD for Face + Mobile Phone Detection -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
   <style>
@@ -15,7 +14,7 @@
     .tcs-header { background: #1e293b; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
     .timer-box { background: #dc2626; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 16px; }
 
-    /* Live Warning Banner (Face Missing / Noise) */
+    /* Live Warning Banner */
     #live-warning-banner {
       display: none; position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
       background: #dc2626; color: #fff; padding: 10px 22px; border-radius: 6px;
@@ -227,7 +226,6 @@
     let faceMissingSec = 0, noiseStrikes = 0, noiseCooldown = false;
     let cocoModel = null;
 
-    // Page load hote hi candidate & questions verify karein, lekin Instructions screen dikhayein
     async function initPortal() {
       if (!reg_no || !dob) { alert('अमान्य एक्सेस!'); location.href = '/login.html'; return; }
       const res = await fetch('/api/exam/start', {
@@ -263,7 +261,6 @@
         const video = document.getElementById('cam');
         video.srcObject = stream;
 
-        // Load AI Object & Person Detection Model (Mobile + Face presence)
         const statusEl = document.getElementById('proctor-msg');
         statusEl.textContent = '🔄 AI Camera Model लोड हो रहा है...';
         try {
@@ -277,7 +274,6 @@
         const ctx = canvas.getContext('2d');
         const detector = ('FaceDetector' in window) ? new FaceDetector({ fastMode: true }) : null;
 
-        // 1. Face (5 min = 300 sec) + Mobile Phone Detection Loop
         setInterval(async () => {
           if (submitted || video.readyState < 2) return;
           let faceOrPersonPresent = false;
@@ -293,7 +289,6 @@
             } catch (e) {}
           }
 
-          // Fallback face detector if cocoModel didn't detect person
           if (!faceOrPersonPresent) {
             if (detector) {
               try {
@@ -310,13 +305,11 @@
             }
           }
 
-          // RULE A: Camera ke samne Mobile dikhe toh turant BIG BLOCK POPUP
           if (mobileDetected) {
             blockExamWithPopup('चेतावनी: कैमरे के सामने मोबाइल फोन (Mobile Phone) पाया गया है!');
             return;
           }
 
-          // RULE B: 5 Minute (300 seconds) tak face na dikhe toh BIG BLOCK POPUP
           const warnBanner = document.getElementById('live-warning-banner');
           if (!faceOrPersonPresent) {
             faceMissingSec++;
@@ -336,7 +329,6 @@
           }
         }, 1000);
 
-        // 2. Microphone Noise / Talking Detection (3 Strikes = Big Block Popup)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const analyser = audioCtx.createAnalyser();
         audioCtx.createMediaStreamSource(stream).connect(analyser);
@@ -372,7 +364,6 @@
       document.getElementById('block-reason-text').textContent = reasonText;
       document.getElementById('block-modal').style.display = 'flex';
 
-      // Backend par test ko LOCKED mark karein
       await fetch('/api/exam/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
