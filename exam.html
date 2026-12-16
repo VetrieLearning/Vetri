@@ -128,7 +128,7 @@
       <li><strong>सख्त AI Proctoring नियम (अति महत्वपूर्ण — उल्लंघन पर तुरंत TEST LOCK):</strong>
         <ul style="margin-left:20px; margin-top:4px;">
           <li>परीक्षा के दौरान कैमरे के सामने आपका <strong>पूरा चेहरा (Full Face)</strong> स्पष्ट रूप से दिखाई देना अनिवार्य है। यदि चेहरा गायब होता है या <strong>आधा चेहरा (Half Face)</strong> दिखता है, तो <strong>5 सेकंड में टेस्ट LOCK</strong> कर दिया जाएगा।</li>
-          <li>यदि परीक्षा के दौरान <strong>कैमरे के सामने मोबाइल फोन</strong> दिखाई देता है, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
+          <li>यदि परीक्षा के दौरान <strong>कैमरे के सामने मोबाइल फोन या इलेक्ट्रॉनिक डिवाइस</strong> दिखाई देता है, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
           <li>यदि आप परीक्षा के दौरान <strong>ब्राउज़र को Minimize करते हैं, Tab बदलते हैं या दूसरी विंडो खोलते हैं</strong>, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
           <li>3 बार से अधिक बातचीत या तेज़ शोर पाए जाने पर भी टेस्ट लॉक हो जाएगा।</li>
         </ul>
@@ -253,8 +253,16 @@
 
     async function beginExamAfterInstructions() {
       if (!questions.length) { alert('प्रश्न लोड नहीं हुए हैं, कृपया पुनः प्रयास करें।'); return; }
+      const btn = document.getElementById('begin-btn');
+      btn.disabled = true;
+      btn.textContent = '🔄 AI कैमरा मॉडल लोड हो रहा है, कृपया प्रतीक्षा करें...';
+
       const ok = await initProctoring();
-      if (!ok) return;
+      if (!ok) {
+        btn.disabled = false;
+        btn.textContent = 'I am ready to begin (परीक्षा शुरू करें)';
+        return;
+      }
 
       examStarted = true;
       document.getElementById('instruction-screen').style.display = 'none';
@@ -292,41 +300,60 @@
 
     async function initProctoring() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
         const video = document.getElementById('cam');
         video.srcObject = stream;
+        await video.play();
 
         const statusEl = document.getElementById('proctor-msg');
         statusEl.textContent = '🔄 AI Camera Model लोड हो रहा है...';
         try {
-          cocoModel = await cocoSsd.load();
+          // Full mobilenet_v2 model for high-accuracy mobile phone detection
+          cocoModel = await cocoSsd.load({ base: 'mobilenet_v2' });
           statusEl.textContent = '🟢 AI कैमरा व माइक निगरानी सक्रिय';
         } catch (e) {
-          statusEl.textContent = '🟢 कैमरा व माइक निगरानी सक्रिय';
+          try {
+            cocoModel = await cocoSsd.load();
+            statusEl.textContent = '🟢 AI कैमरा व माइक निगरानी सक्रिय';
+          } catch (e2) {
+            statusEl.textContent = '🟢 कैमरा व माइक निगरानी सक्रिय';
+          }
         }
 
         const detector = ('FaceDetector' in window) ? new FaceDetector({ fastMode: true }) : null;
+        // High-res offscreen canvas for accurate detection
+        const offCanvas = document.createElement('canvas');
+        const offCtx = offCanvas.getContext('2d');
 
-        // Har 1 second mein Full Face (5s limit) + Mobile Phone check
+        // Har 800ms mein Full Face (5s limit) + Mobile Phone check
         setInterval(async () => {
           if (!examStarted || isLockedOrSubmitted || video.readyState < 2) return;
 
           const vw = video.videoWidth || 640;
           const vh = video.videoHeight || 480;
+          offCanvas.width = vw;
+          offCanvas.height = vh;
+          offCtx.drawImage(video, 0, 0, vw, vh);
+
           let fullFaceDetected = false;
           let mobileDetected = false;
+          let personCount = 0;
           let statusWarningReason = 'चेहरा नहीं दिख रहा या आधा चेहरा (Half Face) दिख रहा है!';
 
-          // 1. Check Mobile Phone & Person via COCO-SSD
+          // 1. Check Mobile Phone / Electronic Device & Person via COCO-SSD
           if (cocoModel) {
             try {
-              const preds = await cocoModel.detect(video);
+              const preds = await cocoModel.detect(offCanvas, 10, 0.22);
               preds.forEach(p => {
-                if (p.class === 'cell phone' && p.score > 0.42) {
+                // Phone with back cover is often detected as cell phone, remote, or book
+                if (p.class === 'cell phone' && p.score >= 0.25) {
                   mobileDetected = true;
                 }
-                if (p.class === 'person' && p.score > 0.50) {
-                  // Check if person's head/upper body isn't cut off at edges
+                if (p.class === 'remote' && p.score >= 0.35) {
+                  mobileDetected = true;
+                }
+                if (p.class === 'person' && p.score >= 0.45) {
+                  personCount++;
                   const [px, py, pw, ph] = p.bbox;
                   if (px > vw * 0.02 && (px + pw) < vw * 0.98 && py < vh * 0.55) {
                     fullFaceDetected = true;
@@ -336,10 +363,10 @@
             } catch (e) {}
           }
 
-          // 2. Precise Face Bounding Box check via Browser FaceDetector (if supported)
+          // 2. Precise Face Bounding Box check via Browser FaceDetector (catches when phone covers face!)
           if (detector) {
             try {
-              const faces = await detector.detect(video);
+              const faces = await detector.detect(offCanvas);
               if (faces.length > 0) {
                 const b = faces[0].boundingBox;
                 fullFaceDetected = isFullFaceInsideFrame([b.x, b.y, b.width, b.height], vw, vh);
@@ -347,7 +374,9 @@
                   statusWarningReason = 'आधा चेहरा (Half Face) दिख रहा है! पूरा चेहरा कैमरे के बीच रखें।';
                 }
               } else {
+                // Agar FaceDetector ko face nahi mila (jaise phone se chehra dhak gaya ho)
                 fullFaceDetected = false;
+                statusWarningReason = 'चेहरा ढका हुआ है या कैमरे के सामने नहीं है!';
               }
             } catch (e) {}
           }
@@ -358,7 +387,7 @@
             return;
           }
 
-          // RULE 2: Face Missing or Half Face for 5 Seconds -> Lock
+          // RULE 2: Face Missing, Covered by Object, or Half Face for 5 Seconds -> Lock
           const warnBanner = document.getElementById('live-warning-banner');
           if (!fullFaceDetected) {
             faceMissingSec++;
@@ -369,7 +398,7 @@
             warnBanner.textContent = `⚠️ चेतावनी: ${statusWarningReason} (${faceMissingSec} / 5 सेकंड में Exam Lock हो जाएगा!)`;
 
             if (faceMissingSec >= 5) {
-              lockExamNow('चेहरा न दिखने या आधा चेहरा (Half Face) दिखने की 5 सेकंड की सीमा पूरी होने के कारण आपका Exam Lock कर दिया गया है।');
+              lockExamNow('चेहरा न दिखने, ढके होने या आधा चेहरा (Half Face) दिखने की 5 सेकंड की सीमा पूरी होने के कारण आपका Exam Lock कर दिया गया है।');
             }
           } else {
             faceMissingSec = 0;
@@ -417,7 +446,6 @@
       document.getElementById('lock-reason-text').textContent = reasonText;
       document.getElementById('lock-modal').style.display = 'flex';
 
-      // Turant backend par status = LOCKED save karein
       try {
         await fetch('/api/exam/submit', {
           method: 'POST',
