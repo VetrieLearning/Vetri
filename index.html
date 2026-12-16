@@ -67,7 +67,6 @@
     .profile-box img { width: 115px; height: 115px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); padding: 3px; margin-bottom: 10px; }
     .profile-box h4 { color: var(--primary); font-size: 16px; }
     .profile-box span { display: block; color: var(--secondary); font-size: 13px; font-weight: 700; margin: 3px 0 8px; }
-    /* Dono side se barabar (Justified Alignment) */
     .profile-box p {
       font-size: 13px;
       color: #334155;
@@ -125,7 +124,7 @@
       <li><a onclick="showHome()" class="active">मुख्य पृष्ठ (Home)</a></li>
       <li><a onclick="openPage('about')">संस्था का परिचय</a></li>
       <li><a href="/apply.html" style="background:#16a34a;">ऑनलाइन आवेदन (Apply)</a></li>
-      <li><a href="/login.html">कैंडिडेट लॉगिन / प्रवेश पत्र</a></li>
+      <li><a href="/login.html?tab=admit">कैंडिडेट लॉगिन / प्रवेश पत्र</a></li>
       <li><a onclick="openPage('calendar')">परीक्षा कैलेंडर</a></li>
       <li><a onclick="openPage('syllabus')">पाठ्यक्रम (Syllabus)</a></li>
       <li><a onclick="filterTab('result')">चयन परिणाम</a></li>
@@ -156,9 +155,9 @@
           <div class="card-body" style="padding: 5px 15px;">
             <ul class="quick-links">
               <li><a href="/apply.html" style="color:#16a34a;">➤ नया ऑनलाइन आवेदन (Apply Online)</a></li>
-              <li><a href="/login.html">➤ शुल्क भुगतान (Fee Payment)</a></li>
-              <li><a href="/login.html">➤ प्रवेश पत्र डाउनलोड (Admit Card)</a></li>
-              <li><a href="/login.html">➤ ऑनलाइन परीक्षा (Start CBT Exam)</a></li>
+              <li><a href="/login.html?tab=payment">➤ शुल्क भुगतान (Fee Payment)</a></li>
+              <li><a href="/login.html?tab=admit">➤ प्रवेश पत्र डाउनलोड (Admit Card)</a></li>
+              <li><a href="/login.html?tab=exam">➤ ऑनलाइन परीक्षा (Start CBT Exam)</a></li>
               <li><a onclick="openPage('calendar')" style="cursor:pointer;">➤ वार्षिक परीक्षा कैलेंडर</a></li>
               <li><a href="/admin.html">➤ विभागीय लॉगिन (Admin Panel)</a></li>
             </ul>
