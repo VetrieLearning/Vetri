@@ -21,7 +21,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
     const json = (data, status = 200) =>
-      new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors } });
+      new Response(JSON.stringify(data), {
+        status,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors }
+      });
 
     const getSettingsMap = async (includeSecrets = false) => {
       const q = includeSecrets
@@ -40,7 +43,7 @@ export default {
     };
 
     try {
-      // PayU Money Auto-Verification Callback (POST form data from PayU)
+      // PayU Money Auto-Verification Callback
       if (url.pathname === '/api/payu/callback' && request.method === 'POST') {
         const formData = await request.formData();
         const status = formData.get('status');
@@ -64,8 +67,16 @@ export default {
         return Response.redirect(`${url.origin}/login.html?reg=${encodeURIComponent(reg_no)}&pay=failed`, 302);
       }
 
+      // Serve HTML/Static Assets with no-cache so updates appear immediately
       if (!url.pathname.startsWith('/api/')) {
-        return env.ASSETS.fetch(request);
+        const assetRes = await env.ASSETS.fetch(request);
+        const newHeaders = new Headers(assetRes.headers);
+        newHeaders.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        return new Response(assetRes.body, {
+          status: assetRes.status,
+          statusText: assetRes.statusText,
+          headers: newHeaders
+        });
       }
 
       const path = url.pathname.replace('/api/', '');
@@ -80,7 +91,7 @@ export default {
         return json({ settings, notices: notices.results, banners: banners.results, pages: pages.results });
       }
 
-      // 2. CANDIDATE REGISTRATION (Sequential UP202600110 + Category Fee)
+      // 2. CANDIDATE REGISTRATION
       if (path === 'register' && method === 'POST') {
         const d = await request.json();
         const s = await getSettingsMap(false);
@@ -267,10 +278,10 @@ export default {
         return json({ success: true });
       }
 
-      // Admin Candidate Controls (Fee Paid Toggle, Admit Card Issue/Revoke, Exam Allow ON/OFF, Result Publish, Delete)
+      // Admin Candidate Controls (Includes exam_score for Test Reset)
       if (path === 'admin/candidate/update' && method === 'POST') {
         const { id, field, value } = await request.json();
-        const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status'];
+        const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status', 'exam_score'];
         if (!allowed.includes(field)) return json({ error: 'Invalid field' }, 400);
         await env.DB.prepare(`UPDATE candidates SET ${field} = ? WHERE id = ?`).bind(value, id).run();
         return json({ success: true });
