@@ -193,6 +193,13 @@
       siteSettings = d.settings || {};
       availTests = d.tests || [];
 
+      // tab=exam से लॉगिन करने पर सीधे /exam.html (महत्वपूर्ण निर्देश पेज) खुलेगा
+      if (activeTab === 'exam' && currentCand.payment_status === 'PAID' && currentCand.exam_allowed && currentCand.exam_status !== 'COMPLETED' && currentCand.exam_status !== 'LOCKED') {
+        const tid = (availTests && availTests.length > 0) ? `&test_id=${availTests[0].id}` : '';
+        location.href = `/exam.html?reg=${encodeURIComponent(currentCand.reg_no)}&dob=${encodeURIComponent(currentCand.dob)}${tid}`;
+        return;
+      }
+
       document.getElementById('login-box').style.display = 'none';
       document.getElementById('dash-box').style.display = 'block';
 
