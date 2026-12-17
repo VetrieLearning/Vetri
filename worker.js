@@ -156,7 +156,6 @@ export default {
           'SELECT * FROM tests WHERE is_active = 1 AND (UPPER(yojna) = UPPER(?) OR UPPER(yojna) = UPPER(?) OR yojna = "ALL") ORDER BY id DESC'
         ).bind(examGroup, cand.post_name || '').all();
 
-        // Check if scheduled global publish time has passed
         const publishAtStr = settings.result_publish_at || '';
         let globalResultLive = false;
         if (publishAtStr) {
@@ -166,7 +165,6 @@ export default {
           }
         }
 
-        // Calculate candidate Rank among all candidates
         const allScored = await env.DB.prepare('SELECT id, exam_score FROM candidates ORDER BY exam_score DESC, id ASC').all();
         const totalCandidates = allScored.results.length;
         let rank = 1;
@@ -174,9 +172,7 @@ export default {
           if (i > 0 && Number(allScored.results[i].exam_score) < Number(allScored.results[i - 1].exam_score)) {
             rank = i + 1;
           }
-          if (allScored.results[i].id === cand.id) {
-            break;
-          }
+          if (allScored.results[i].id === cand.id) break;
         }
 
         cand.rank = rank;
@@ -333,6 +329,7 @@ export default {
         return json({ success: true });
       }
 
+      // Multiple Tests CRUD
       if (path === 'admin/tests' && method === 'POST') {
         const { test_name, yojna, duration_min } = await request.json();
         const res = await env.DB.prepare('INSERT INTO tests (test_name, yojna, duration_min) VALUES (?, ?, ?)')
@@ -352,6 +349,7 @@ export default {
         return json({ success: true });
       }
 
+      // Questions Bulk Upload, Add, Edit & Delete
       if (path === 'admin/questions/bulk' && method === 'POST') {
         const { test_id, questions } = await request.json();
         if (!Array.isArray(questions) || !questions.length) return json({ error: 'कोई वैध प्रश्न नहीं मिला।' }, 400);
@@ -370,11 +368,34 @@ export default {
           .bind(Number(q.test_id || 0), q.question_text, q.opt_a, q.opt_b, q.opt_c, q.opt_d, q.correct_opt, q.marks || 2, q.negative_marks || 0.5).run();
         return json({ success: true });
       }
+
+      if (path === 'admin/questions/update' && method === 'POST') {
+        const q = await request.json();
+        await env.DB.prepare(`
+          UPDATE questions
+          SET test_id = ?, question_text = ?, opt_a = ?, opt_b = ?, opt_c = ?, opt_d = ?, correct_opt = ?, marks = ?, negative_marks = ?
+          WHERE id = ?
+        `).bind(
+          Number(q.test_id || 0),
+          q.question_text,
+          q.opt_a || '',
+          q.opt_b || '',
+          q.opt_c || '',
+          q.opt_d || '',
+          (q.correct_opt || 'A').toUpperCase(),
+          Number(q.marks ?? 2),
+          Number(q.negative_marks ?? 0.5),
+          Number(q.id)
+        ).run();
+        return json({ success: true });
+      }
+
       if (path.startsWith('admin/questions/') && method === 'DELETE') {
         await env.DB.prepare('DELETE FROM questions WHERE id = ?').bind(path.split('/')[2]).run();
         return json({ success: true });
       }
 
+      // Notices, Banners & Pages
       if (path === 'notices' && method === 'POST') {
         const { category, title, link, notice_date, is_new } = await request.json();
         await env.DB.prepare('INSERT INTO notices (category, title, link, notice_date, is_new) VALUES (?, ?, ?, ?, ?)')
@@ -402,6 +423,7 @@ export default {
         return json({ success: true });
       }
 
+      // Candidate Update / Edit / Delete
       if (path === 'admin/candidate/update' && method === 'POST') {
         const { id, field, value } = await request.json();
         const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status', 'exam_score'];
