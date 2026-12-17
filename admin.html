@@ -242,7 +242,7 @@
         </table>
       </div>
 
-      <!-- TAB 4: COMBINED EXAM GROUPS & MS WORD (.docx) UPLOAD & QUESTION EDIT -->
+      <!-- TAB 4: COMBINED EXAM GROUPS, TEST FOLDERS, MS WORD (.docx) UPLOAD & QUESTION EDIT -->
       <div id="t-exam" class="panel">
         <h3>📝 योजना के अनुसार Tests बनाएं व नाम Edit करें (9 & 10 का एक, 11 & 12 का एक)</h3>
         <div class="box-card">
@@ -268,7 +268,7 @@
         <div class="word-box">
           <h3 style="margin-top:0;color:#1d4ed8;">📄 MS Word (.docx) फ़ाइल से प्रश्न Bulk Upload करें</h3>
           <div class="form-grid">
-            <div><label>1. किस टेस्ट में प्रश्न जोड़ने हैं?</label><select id="upload-test-id" onchange="renderQuestions()"></select></div>
+            <div><label>1. किस टेस्ट में प्रश्न जोड़ने हैं?</label><select id="upload-test-id" onchange="renderTestFolders(); renderQuestions();"></select></div>
             <div><label>2. MS Word (.docx) फ़ाइल चुनें</label><input type="file" id="word-file-input" accept=".docx" onchange="handleWordUpload(this)"></div>
           </div>
           <small style="color:#1e3a8a;">फ़ॉर्मेट: <b>Q1. प्रश्न...</b> अगली लाइन <b>A) ... B) ... C) ... D) ...</b> फिर <b>ANS: B</b> | <b>MARKS: 2</b> | <b>NEG: 0.5</b></small>
@@ -287,6 +287,12 @@
             <div><label>Negative Marks</label><input type="number" step="0.25" id="q-neg" value="0.5"></div>
           </div>
           <button class="btn" onclick="addQuestion()">➕ प्रश्न जोड़ें</button>
+        </div>
+
+        <!-- YOJNA & TEST FOLDER VIEW -->
+        <div class="box-card" style="background:#f0f9ff; border:2px solid #0284c7;">
+          <h4 style="margin-top:0; color:#0b3c6d;">📂 योजना व टेस्ट फ़ोल्डर (क्लिक करके उस टेस्ट के प्रश्न देखें / सेव करें)</h4>
+          <div id="test-folders-container" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
         </div>
 
         <h4>चयनित टेस्ट के प्रश्न:</h4>
@@ -760,6 +766,59 @@
       const sel = document.getElementById('upload-test-id'), prev = sel.value;
       sel.innerHTML = `<option value="0">-- All / General Questions --</option>` + tests.map(t => `<option value="${t.id}">${t.test_name} (${t.yojna})</option>`).join('');
       if (prev) sel.value = prev;
+      renderTestFolders();
+    }
+
+    function renderTestFolders() {
+      const container = document.getElementById('test-folders-container');
+      if (!container) return;
+      const tests = data.tests || [];
+      const selectedTid = Number(document.getElementById('upload-test-id').value || 0);
+
+      const groups = [
+        { key: '9 & 10', label: '📁 VETRI TABLATE YOJNA (CLASS 9 & 10)', color: '#0284c7' },
+        { key: '11 & 12', label: '📁 VETRI LAPTOP YOJNA (CLASS 11 & 12)', color: '#7c3aed' },
+        { key: 'ALL', label: '📁 ALL / अन्य सामान्य टेस्ट', color: '#475569' }
+      ];
+
+      container.innerHTML = groups.map(g => {
+        const groupTests = tests.filter(t => {
+          const y = (t.yojna || '').toUpperCase();
+          if (g.key === '9 & 10') return y.includes('9') || y.includes('10') || y.includes('TABLATE') || y.includes('TABLET');
+          if (g.key === '11 & 12') return y.includes('11') || y.includes('12') || y.includes('LAPTOP');
+          return y === 'ALL' || (!y.includes('9') && !y.includes('10') && !y.includes('11') && !y.includes('12') && !y.includes('TABLATE') && !y.includes('TABLET') && !y.includes('LAPTOP'));
+        });
+
+        const itemsHtml = groupTests.map(t => {
+          const qCnt = (data.questions || []).filter(q => Number(q.test_id) === Number(t.id)).length;
+          const isSelected = Number(t.id) === selectedTid;
+          return `
+            <div onclick="selectTestFolder(${t.id})"
+                 style="cursor:pointer; margin-top:8px; padding:9px 12px; border-radius:6px;
+                        background:${isSelected ? '#dcfce7' : '#fff'};
+                        border:2px solid ${isSelected ? '#16a34a' : '#cbd5e1'};
+                        display:flex; justify-content:space-between; align-items:center;">
+              <span>📄 <strong>${t.test_name}</strong></span>
+              <span style="background:${isSelected ? '#16a34a' : '#0b3c6d'}; color:#fff; padding:2px 8px; border-radius:12px; font-size:11.5px; font-weight:700;">
+                ${qCnt} प्रश्न
+              </span>
+            </div>
+          `;
+        }).join('') || `<p style="font-size:12px; color:#64748b; margin:8px 0 0;">इस फ़ोल्डर में अभी कोई टेस्ट नहीं है।</p>`;
+
+        return `
+          <div style="background:#fff; border:1px solid #cbd5e1; border-top:4px solid ${g.color}; border-radius:6px; padding:12px;">
+            <strong style="color:${g.color}; font-size:13.5px;">${g.label}</strong>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectTestFolder(tid) {
+      document.getElementById('upload-test-id').value = String(tid);
+      renderTestFolders();
+      renderQuestions();
     }
 
     function renderQuestions() {
