@@ -16,7 +16,7 @@
     .btn { background: #0b3c6d; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
     .btn-payu { background: #16a34a; }
     .btn-rzp { background: #2563eb; }
-    .btn-exam { background: #d9531e; font-size: 16px; padding: 12px 24px; }
+    .btn-exam { background: #d9531e; font-size: 15px; padding: 11px 20px; margin: 4px 0; }
     .info-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
     .info-table td, .info-table th { border: 1px solid #cbd5e1; padding: 9px; font-size: 14px; }
     .admit-box { border: 2px solid #0b3c6d; padding: 20px; margin-top: 20px; background: #fff; }
@@ -36,7 +36,7 @@
 <body>
 
   <div class="header">
-    <strong id="header-title">🎓 Candidate Portal (अभ्यर्थी डैशबोर्ड)</strong>
+    <strong>🎓 Candidate Portal (अभ्यर्थी डैशबोर्ड)</strong>
     <a href="/" style="color:#fff;font-weight:bold;">🏠 मुख्य पृष्ठ</a>
   </div>
 
@@ -62,9 +62,8 @@
       </div>
     </div>
 
-    <!-- CANDIDATE BASIC INFO TABLE -->
     <table class="info-table" id="cand-info-table">
-      <tr><th>रजिस्ट्रेशन नंबर</th><td id="d-reg"></td><th>आवेदित योजना / पद</th><td id="d-post"></td></tr>
+      <tr><th>रजिस्ट्रेशन नंबर</th><td id="d-reg"></td><th>आवेदित योजना</th><td id="d-post"></td></tr>
       <tr><th>पिता का नाम</th><td id="d-father"></td><th>श्रेणी (Category)</th><td id="d-cat"></td></tr>
       <tr><th>आवेदन शुल्क</th><td id="d-fee"></td><th>भुगतान स्थिति</th><td id="d-pay"></td></tr>
     </table>
@@ -78,7 +77,6 @@
           <button id="btn-rzp" class="btn btn-rzp" onclick="payWithRazorpay()">Pay via Razorpay</button>
         </div>
 
-        <!-- QR Code & Direct Bank Account Transfer -->
         <div class="manual-pay-grid" id="manual-pay-grid">
           <div class="qr-box" id="qr-display-box" style="display:none;">
             <strong style="color:#0b3c6d;display:block;margin-bottom:8px;">📱 Scan QR Code to Pay (<span id="qr-fee-txt"></span>)</strong>
@@ -89,50 +87,41 @@
           <div class="bank-box" id="bank-display-box" style="display:none;">
             <strong style="color:#0b3c6d;display:block;margin-bottom:10px;font-size:15px;">🏦 Direct Bank Account Transfer (NEFT / IMPS / UPI)</strong>
             <div style="font-size:13.5px;line-height:1.9;">
-              <div><strong>खाताधारक (A/c Name):</strong> <span id="b-holder"></span></div>
-              <div><strong>बैंक का नाम (Bank):</strong> <span id="b-name"></span></div>
-              <div>
-                <strong>खाता संख्या (A/c No.):</strong> <span id="b-acc" style="font-weight:700;color:#0f172a;"></span>
-                <button class="copy-btn" onclick="copyText('b-acc')">Copy</button>
-              </div>
-              <div>
-                <strong>IFSC Code:</strong> <span id="b-ifsc" style="font-weight:700;color:#0f172a;"></span>
-                <button class="copy-btn" onclick="copyText('b-ifsc')">Copy</button>
-              </div>
+              <div><strong>खाताधारक:</strong> <span id="b-holder"></span></div>
+              <div><strong>बैंक का नाम:</strong> <span id="b-name"></span></div>
+              <div><strong>खाता संख्या:</strong> <span id="b-acc" style="font-weight:700;"></span> <button class="copy-btn" onclick="copyText('b-acc')">Copy</button></div>
+              <div><strong>IFSC Code:</strong> <span id="b-ifsc" style="font-weight:700;"></span> <button class="copy-btn" onclick="copyText('b-ifsc')">Copy</button></div>
             </div>
           </div>
         </div>
 
-        <!-- UTR Submission Box -->
         <div id="utr-submit-box" style="margin-top:15px;background:#fff;padding:14px;border-radius:6px;border:1px solid #cbd5e1;display:none;">
-          <label style="color:#0b3c6d;">QR या Bank Account से भुगतान करने के बाद UTR / Transaction ID दर्ज कर सबमिट करें:</label>
+          <label style="color:#0b3c6d;">QR या Bank Account से भुगतान करने के बाद UTR / Transaction ID सबमिट करें:</label>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <input id="utr-input" placeholder="12 अंकों का UTR / Ref No. लिखें" style="margin-bottom:0;flex:1;min-width:220px;">
-            <button class="btn" style="background:#16a34a;" onclick="submitManualUTR()">✅ भुगतान विवरण सबमिट करें</button>
+            <button class="btn" style="background:#16a34a;" onclick="submitManualUTR()">✅ सबमिट करें</button>
           </div>
           <div id="utr-status-msg" style="margin-top:8px;font-size:13px;font-weight:bold;color:#0369a1;"></div>
         </div>
 
-        <div id="no-pay-method-msg" style="display:none;color:#991b1b;font-weight:bold;font-size:14px;">
-          ⚠️ वर्तमान में सभी ऑनलाइन पेमेंट विकल्प Admin द्वारा बंद (OFF) किए गए हैं।
-        </div>
+        <div id="no-pay-method-msg" style="display:none;color:#991b1b;font-weight:bold;">⚠️ वर्तमान में सभी ऑनलाइन पेमेंट विकल्प Admin द्वारा बंद हैं।</div>
       </div>
 
       <div id="pay-already-done" style="display:none;color:#166534;font-weight:bold;font-size:15px;">
-        ✅ आपका आवेदन शुल्क सफलतापूर्वक जमा (PAID) हो चुका है! अब आपको दोबारा भुगतान करने की आवश्यकता नहीं है।
+        ✅ आपका आवेदन शुल्क सफलतापूर्वक जमा (PAID) हो चुका है!
       </div>
     </div>
 
     <!-- 2. EXAM & RESULT SECTION -->
     <div id="exam-section" style="margin-top:20px;padding:20px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:none;">
-      <h3 style="margin-top:0;color:#0b3c6d;">🖥️ ऑनलाइन परीक्षा (AI Proctored CBT) एवं परिणाम</h3>
+      <h3 style="margin-top:0;color:#0b3c6d;">🖥️ ऑनलाइन परीक्षा (AI Proctored CBT) एवं परिणाम (Result & Rank)</h3>
       <div id="exam-action-area"></div>
     </div>
 
     <!-- 3. ADMIT CARD SECTION -->
     <div id="admit-section" style="display:none;">
       <div id="admit-pending-msg" style="display:none;margin-top:20px;padding:16px;background:#fee2e2;border:1px solid #ef4444;color:#991b1b;border-radius:6px;font-weight:bold;">
-        ❌ आपका प्रवेश पत्र अभी जारी नहीं हुआ है। कृपया पहले आवेदन शुल्क जमा करें या एडमिन अनुमोदन की प्रतीक्षा करें।
+        ❌ आपका प्रवेश पत्र अभी जारी नहीं हुआ है।
       </div>
       <div id="admit-ready-wrap" style="display:none;">
         <div style="margin-top:20px;text-align:right;">
@@ -158,7 +147,7 @@
             <tr><th>अभ्यर्थी का नाम:</th><td id="ac-name"></td></tr>
             <tr><th>पिता का नाम:</th><td id="ac-father"></td></tr>
             <tr><th>जन्मतिथि / श्रेणी:</th><td id="ac-dob-cat"></td></tr>
-            <tr><th>आवेदित योजना / पद:</th><td id="ac-post"></td></tr>
+            <tr><th>आवेदित योजना:</th><td id="ac-post"></td></tr>
             <tr><th>परीक्षा तिथि:</th><td colspan="2" id="ac-date"></td></tr>
             <tr><th>परीक्षा केंद्र:</th><td colspan="2" id="ac-center"></td></tr>
           </table>
@@ -177,42 +166,24 @@
   </form>
 
   <script>
-    let currentCand = null, siteSettings = {};
+    let currentCand = null, siteSettings = {}, availTests = [];
     const params = new URLSearchParams(location.search);
     const activeTab = (params.get('tab') || '').toLowerCase();
-
     if (params.get('reg')) document.getElementById('reg_no').value = params.get('reg');
 
-    const badgeEl = document.getElementById('login-mode-badge');
-    const headingEl = document.getElementById('login-heading');
-    if (activeTab === 'payment') {
-      badgeEl.style.display = 'inline-block';
-      badgeEl.textContent = '💳 शुल्क भुगतान पोर्टल (Fee Payment)';
-      headingEl.textContent = 'शुल्क भुगतान हेतु लॉगिन करें';
-    } else if (activeTab === 'admit') {
-      badgeEl.style.display = 'inline-block';
-      badgeEl.textContent = '🪪 ई-प्रवेश पत्र पोर्टल (Admit Card)';
-      headingEl.textContent = 'प्रवेश पत्र डाउनलोड हेतु लॉगिन करें';
-    } else if (activeTab === 'exam') {
-      badgeEl.style.display = 'inline-block';
-      badgeEl.textContent = '🖥️ ऑनलाइन परीक्षा पोर्टल (CBT Exam)';
-      headingEl.textContent = 'ऑनलाइन परीक्षा शुरू करने हेतु लॉगिन करें';
-    }
+    const badgeEl = document.getElementById('login-mode-badge'), headingEl = document.getElementById('login-heading');
+    if (activeTab === 'payment') { badgeEl.style.display = 'inline-block'; badgeEl.textContent = '💳 शुल्क भुगतान पोर्टल'; headingEl.textContent = 'शुल्क भुगतान हेतु लॉगिन करें'; }
+    else if (activeTab === 'admit') { badgeEl.style.display = 'inline-block'; badgeEl.textContent = '🪪 ई-प्रवेश पत्र पोर्टल'; headingEl.textContent = 'प्रवेश पत्र हेतु लॉगिन करें'; }
+    else if (activeTab === 'exam') { badgeEl.style.display = 'inline-block'; badgeEl.textContent = '🖥️ ऑनलाइन परीक्षा पोर्टल'; headingEl.textContent = 'परीक्षा शुरू करने हेतु लॉगिन करें'; }
 
-    function copyText(elId) {
-      const txt = document.getElementById(elId).textContent;
-      navigator.clipboard.writeText(txt);
-      alert('Copied: ' + txt);
-    }
+    function copyText(elId) { navigator.clipboard.writeText(document.getElementById(elId).textContent); alert('Copied!'); }
 
     async function candLogin() {
-      const reg_no = document.getElementById('reg_no').value;
-      const dob = document.getElementById('dob').value;
+      const reg_no = document.getElementById('reg_no').value, dob = document.getElementById('dob').value;
       if (!reg_no || !dob) return alert('कृपया रजिस्ट्रेशन नंबर और जन्मतिथि दर्ज करें!');
 
       const res = await fetch('/api/candidate/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reg_no, dob })
       });
       const d = await res.json();
@@ -220,6 +191,8 @@
 
       currentCand = d.candidate;
       siteSettings = d.settings || {};
+      availTests = d.tests || [];
+
       document.getElementById('login-box').style.display = 'none';
       document.getElementById('dash-box').style.display = 'block';
 
@@ -230,19 +203,18 @@
       document.getElementById('d-cat').textContent = currentCand.category;
       document.getElementById('d-fee').textContent = '₹' + currentCand.fee_amount;
       document.getElementById('d-pay').innerHTML = currentCand.payment_status === 'PAID'
-        ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID (' + (currentCand.payment_gateway || 'Verified') + ')</span>'
+        ? '<span style="color:#16a34a;font-weight:bold;">✅ PAID</span>'
         : '<span style="color:#dc2626;font-weight:bold;">❌ PENDING</span>';
 
+      // Payment Setup
       document.getElementById('pay-amt').textContent = '₹' + currentCand.fee_amount;
       document.getElementById('qr-fee-txt').textContent = '₹' + currentCand.fee_amount;
-
       if (currentCand.payment_status === 'PAID') {
         document.getElementById('pay-controls').style.display = 'none';
         document.getElementById('pay-already-done').style.display = 'block';
       } else {
         document.getElementById('pay-controls').style.display = 'block';
         document.getElementById('pay-already-done').style.display = 'none';
-
         const payuOn = (siteSettings.enable_payu || 'ON') === 'ON';
         const rzpOn = (siteSettings.enable_razorpay || 'ON') === 'ON';
         const qrOn = (siteSettings.enable_qr || 'ON') === 'ON' && !!siteSettings.qr_code_url;
@@ -256,9 +228,7 @@
           document.getElementById('qr-display-box').style.display = 'block';
           document.getElementById('cand-qr-img').src = siteSettings.qr_code_url;
           document.getElementById('cand-upi-txt').textContent = siteSettings.upi_id ? `UPI ID: ${siteSettings.upi_id}` : '';
-        } else {
-          document.getElementById('qr-display-box').style.display = 'none';
-        }
+        } else document.getElementById('qr-display-box').style.display = 'none';
 
         if (bankOn) {
           document.getElementById('bank-display-box').style.display = 'block';
@@ -266,23 +236,17 @@
           document.getElementById('b-name').textContent = siteSettings.bank_name || '';
           document.getElementById('b-acc').textContent = siteSettings.bank_account_no || '';
           document.getElementById('b-ifsc').textContent = siteSettings.bank_ifsc || '';
-        } else {
-          document.getElementById('bank-display-box').style.display = 'none';
-        }
+        } else document.getElementById('bank-display-box').style.display = 'none';
 
-        if (qrOn || bankOn) {
-          document.getElementById('utr-submit-box').style.display = 'block';
-          if (currentCand.txnid) {
-            document.getElementById('utr-input').value = currentCand.txnid;
-            document.getElementById('utr-status-msg').textContent = `⏳ आपका UTR (${currentCand.txnid}) सबमिट हो चुका है। Admin सत्यापन के बाद PAID अपडेट होगा।`;
-          }
-        } else {
-          document.getElementById('utr-submit-box').style.display = 'none';
+        document.getElementById('utr-submit-box').style.display = (qrOn || bankOn) ? 'block' : 'none';
+        if ((qrOn || bankOn) && currentCand.txnid) {
+          document.getElementById('utr-input').value = currentCand.txnid;
+          document.getElementById('utr-status-msg').textContent = `⏳ UTR (${currentCand.txnid}) सबमिट है।`;
         }
-
         document.getElementById('no-pay-method-msg').style.display = (!payuOn && !rzpOn && !qrOn && !bankOn) ? 'block' : 'none';
       }
 
+      // Admit Card Setup
       if (currentCand.admit_card_issued) {
         document.getElementById('admit-ready-wrap').style.display = 'block';
         document.getElementById('admit-pending-msg').style.display = 'none';
@@ -302,13 +266,29 @@
         document.getElementById('admit-pending-msg').style.display = 'block';
       }
 
+      // Exam & Result (With Rank & Scheduled Publish Time)
       const examArea = document.getElementById('exam-action-area');
-      if (currentCand.result_published) {
-        examArea.innerHTML = `<p style="font-size:16px;color:#16a34a;font-weight:bold;">🏆 आपका परीक्षा परिणाम घोषित हो चुका है! प्राप्तांक (Score): ${currentCand.exam_score}</p>`;
+      if (currentCand.effective_result_published || currentCand.result_published) {
+        examArea.innerHTML = `
+          <div style="background:#ecfdf5;border:2px solid #16a34a;padding:16px;border-radius:8px;">
+            <h3 style="margin:0 0 8px;color:#166534;">🏆 आपका परीक्षा परिणाम घोषित हो चुका है!</h3>
+            <p style="font-size:17px;margin:4px 0;"><strong>प्राप्तांक (Score):</strong> <span style="color:#0b3c6d;font-weight:800;">${currentCand.exam_score}</span></p>
+            <p style="font-size:17px;margin:4px 0;"><strong>आपकी रैंक (Rank):</strong> <span style="background:#d97706;color:#fff;padding:2px 10px;border-radius:12px;font-weight:800;">#${currentCand.rank || 1}</span> <small style="color:#475569;">(कुल ${currentCand.total_candidates || 1} अभ्यर्थियों में)</small></p>
+          </div>
+        `;
       } else if (currentCand.exam_status === 'COMPLETED' || currentCand.exam_status === 'LOCKED') {
-        examArea.innerHTML = `<p style="color:#dc2626;font-weight:bold;">आपकी परीक्षा स्थिति: ${currentCand.exam_status} (परिणाम शीघ्र प्रकाशित होगा)</p>`;
+        const pubNote = siteSettings.result_publish_at
+          ? ` (परिणाम प्रकाशन तिथि व समय: ${siteSettings.result_publish_at.replace('T', ' ')})`
+          : ' (परिणाम शीघ्र प्रकाशित होगा)';
+        examArea.innerHTML = `<p style="color:#dc2626;font-weight:bold;">आपकी परीक्षा स्थिति: ${currentCand.exam_status}${pubNote}</p>`;
       } else if (currentCand.payment_status === 'PAID' && currentCand.exam_allowed) {
-        examArea.innerHTML = `<a href="/exam.html?reg=${encodeURIComponent(currentCand.reg_no)}&dob=${encodeURIComponent(currentCand.dob)}"><button class="btn btn-exam">🚀 ऑनलाइन परीक्षा शुरू करें (Start CBT Exam)</button></a>`;
+        if (availTests.length > 0) {
+          examArea.innerHTML = availTests.map(t =>
+            `<a href="/exam.html?reg=${encodeURIComponent(currentCand.reg_no)}&dob=${encodeURIComponent(currentCand.dob)}&test_id=${t.id}"><button class="btn btn-exam">🚀 ${t.test_name} (${t.duration_min} Min) शुरू करें</button></a>`
+          ).join(' ');
+        } else {
+          examArea.innerHTML = `<a href="/exam.html?reg=${encodeURIComponent(currentCand.reg_no)}&dob=${encodeURIComponent(currentCand.dob)}"><button class="btn btn-exam">🚀 ऑनलाइन परीक्षा शुरू करें (Start CBT Exam)</button></a>`;
+        }
       } else {
         examArea.innerHTML = `<p style="color:#dc2626;font-weight:600;">परीक्षा लिंक सक्रिय होने के लिए शुल्क भुगतान (PAID) व Admin अनुमति आवश्यक है।</p>`;
       }
@@ -317,48 +297,19 @@
     }
 
     async function submitManualUTR() {
-      const utr = document.getElementById('utr-input').value.trim();
-      if (!utr) return alert('कृपया UTR / Transaction Number दर्ज करें!');
-      const res = await fetch('/api/candidate/submit-utr', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no: currentCand.reg_no, dob: currentCand.dob, txnid: utr })
-      });
+      const utr = document.getElementById('utr-input').value.trim(); if (!utr) return alert('UTR दर्ज करें!');
+      const res = await fetch('/api/candidate/submit-utr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg_no: currentCand.reg_no, dob: currentCand.dob, txnid: utr }) });
       const out = await res.json();
-      if (out.success) {
-        alert('✅ आपका UTR / Transaction ID सबमिट हो गया है! Admin सत्यापन के बाद आपका शुल्क PAID हो जाएगा।');
-        document.getElementById('utr-status-msg').textContent = `⏳ आपका UTR (${utr}) सबमिट हो चुका है। Admin सत्यापन प्रतीक्षारत।`;
-      } else {
-        alert('❌ Error: ' + (out.error || 'Failed'));
-      }
+      if (out.success) { alert('✅ UTR सबमिट हो गया!'); document.getElementById('utr-status-msg').textContent = `⏳ UTR (${utr}) सबमिट है।`; }
     }
 
     function applyTabView(mode) {
-      const paySec = document.getElementById('pay-section');
-      const examSec = document.getElementById('exam-section');
-      const admitSec = document.getElementById('admit-section');
-      const infoTbl = document.getElementById('cand-info-table');
-      const showAllBtn = document.getElementById('show-all-btn');
-
-      paySec.style.display = 'none';
-      examSec.style.display = 'none';
-      admitSec.style.display = 'none';
-
-      if (mode === 'payment') {
-        infoTbl.style.display = 'table';
-        paySec.style.display = 'block';
-        showAllBtn.style.display = 'inline-block';
-      } else if (mode === 'exam') {
-        infoTbl.style.display = 'none';
-        examSec.style.display = 'block';
-        showAllBtn.style.display = 'inline-block';
-      } else if (mode === 'admit') {
-        infoTbl.style.display = 'none';
-        admitSec.style.display = 'block';
-        showAllBtn.style.display = 'inline-block';
-      } else {
-        showFullDashboard();
-      }
+      const p = document.getElementById('pay-section'), e = document.getElementById('exam-section'), a = document.getElementById('admit-section'), i = document.getElementById('cand-info-table'), btn = document.getElementById('show-all-btn');
+      p.style.display = 'none'; e.style.display = 'none'; a.style.display = 'none';
+      if (mode === 'payment') { i.style.display = 'table'; p.style.display = 'block'; btn.style.display = 'inline-block'; }
+      else if (mode === 'exam') { i.style.display = 'none'; e.style.display = 'block'; btn.style.display = 'inline-block'; }
+      else if (mode === 'admit') { i.style.display = 'none'; a.style.display = 'block'; btn.style.display = 'inline-block'; }
+      else showFullDashboard();
     }
 
     function showFullDashboard() {
@@ -370,54 +321,25 @@
     }
 
     async function payWithPayU() {
-      const res = await fetch('/api/payu/init', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no: currentCand.reg_no })
-      });
-      const d = await res.json();
-      if (d.error) return alert(d.error);
-      document.getElementById('pu-key').value = d.key;
-      document.getElementById('pu-txnid').value = d.txnid;
-      document.getElementById('pu-amount').value = d.amount;
-      document.getElementById('pu-prod').value = d.productinfo;
-      document.getElementById('pu-fname').value = d.firstname;
-      document.getElementById('pu-email').value = d.email;
-      document.getElementById('pu-phone').value = d.phone;
-      document.getElementById('pu-udf1').value = d.udf1;
-      document.getElementById('pu-surl').value = d.surl;
-      document.getElementById('pu-furl').value = d.furl;
-      document.getElementById('pu-hash').value = d.hash;
+      const res = await fetch('/api/payu/init', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg_no: currentCand.reg_no }) });
+      const d = await res.json(); if (d.error) return alert(d.error);
+      document.getElementById('pu-key').value = d.key; document.getElementById('pu-txnid').value = d.txnid; document.getElementById('pu-amount').value = d.amount;
+      document.getElementById('pu-prod').value = d.productinfo; document.getElementById('pu-fname').value = d.firstname; document.getElementById('pu-email').value = d.email;
+      document.getElementById('pu-phone').value = d.phone; document.getElementById('pu-udf1').value = d.udf1; document.getElementById('pu-surl').value = d.surl;
+      document.getElementById('pu-furl').value = d.furl; document.getElementById('pu-hash').value = d.hash;
       document.getElementById('payu-form').submit();
     }
 
     async function payWithRazorpay() {
-      const res = await fetch('/api/razorpay/order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no: currentCand.reg_no })
-      });
-      const d = await res.json();
-      if (d.error) return alert(d.error);
-
-      const rzp = new Razorpay({
-        key: d.key_id,
-        amount: d.amount,
-        currency: 'INR',
-        name: siteSettings.site_title_hi || 'Application Fee',
-        order_id: d.order_id,
-        handler: async function (response) {
-          const vRes = await fetch('/api/razorpay/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ reg_no: currentCand.reg_no, ...response })
-          });
-          const vData = await vRes.json();
-          if (vData.success) { alert('✅ भुगतान सफल! एडमिट कार्ड जारी कर दिया गया है।'); candLogin(); }
-          else alert('❌ Signature Verification Failed');
+      const res = await fetch('/api/razorpay/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg_no: currentCand.reg_no }) });
+      const d = await res.json(); if (d.error) return alert(d.error);
+      new Razorpay({
+        key: d.key_id, amount: d.amount, currency: 'INR', name: siteSettings.site_title_hi || 'Fee', order_id: d.order_id,
+        handler: async r => {
+          const v = await (await fetch('/api/razorpay/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg_no: currentCand.reg_no, ...r }) })).json();
+          if (v.success) { alert('✅ भुगतान सफल!'); candLogin(); }
         }
-      });
-      rzp.open();
+      }).open();
     }
   </script>
 </body>
