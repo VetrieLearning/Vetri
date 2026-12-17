@@ -287,13 +287,85 @@ export default {
         return json({ success: true });
       }
 
-      // Admin Candidate Controls
+      // Admin Single-Field Update
       if (path === 'admin/candidate/update' && method === 'POST') {
         const { id, field, value } = await request.json();
         const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status', 'exam_score'];
         if (!allowed.includes(field)) return json({ error: 'Invalid field' }, 400);
         await env.DB.prepare(`UPDATE candidates SET ${field} = ? WHERE id = ?`).bind(value, id).run();
         return json({ success: true });
+      }
+
+      // NEW: Admin Full Student Profile + Score Edit (Auto-Syncs Questions)
+      if (path === 'admin/candidate/edit' && method === 'POST') {
+        const c = await request.json();
+        if (!c.id) return json({ error: 'Candidate ID आवश्यक है।' }, 400);
+
+        const qs = await env.DB.prepare('SELECT id, correct_opt, marks FROM questions ORDER BY id ASC').all();
+        const totalQuestions = qs.results.length;
+        const marksPerQ = totalQuestions > 0 ? (Number(qs.results[0].marks) || 1) : 1;
+
+        // Calculate correct questions automatically from score or explicit override
+        let finalScore = Number(c.exam_score ?? 0);
+        let autoCorrectCount = totalQuestions > 0 ? Math.min(totalQuestions, Math.max(0, Math.round(finalScore / marksPerQ))) : Math.max(0, Math.round(finalScore));
+
+        await env.DB.prepare(`
+          UPDATE candidates SET
+            post_name = ?,
+            full_name = ?,
+            father_name = ?,
+            mother_name = ?,
+            dob = ?,
+            gender = ?,
+            category = ?,
+            mobile = ?,
+            email = ?,
+            aadhaar = ?,
+            address = ?,
+            state = ?,
+            district = ?,
+            pincode = ?,
+            qualification = ?,
+            board_univ = ?,
+            fee_amount = ?,
+            payment_status = ?,
+            txnid = ?,
+            exam_status = ?,
+            exam_score = ?,
+            result_published = ?
+          WHERE id = ?
+        `).bind(
+          c.post_name || '',
+          c.full_name || '',
+          c.father_name || '',
+          c.mother_name || '',
+          c.dob || '',
+          c.gender || 'Male',
+          c.category || 'UR',
+          c.mobile || '',
+          c.email || '',
+          c.aadhaar || '',
+          c.address || '',
+          c.state || 'उत्तर प्रदेश',
+          c.district || '',
+          c.pincode || '',
+          c.qualification || '',
+          c.board_univ || '',
+          Number(c.fee_amount ?? 0),
+          c.payment_status || 'PENDING',
+          c.txnid || '',
+          c.exam_status || 'PENDING',
+          finalScore,
+          Number(c.result_published ?? 0),
+          c.id
+        ).run();
+
+        return json({
+          success: true,
+          score: finalScore,
+          total_questions: totalQuestions,
+          auto_correct_questions: autoCorrectCount
+        });
       }
 
       // Admin Bulk Candidate Data Import
