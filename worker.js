@@ -85,7 +85,6 @@ export default {
         return Response.redirect(`${url.origin}/login.html?reg=${encodeURIComponent(reg_no)}&pay=failed`, 302);
       }
 
-      // Serve HTML/Static Assets with no-cache
       if (!url.pathname.startsWith('/api/')) {
         const assetRes = await env.ASSETS.fetch(request);
         const newHeaders = new Headers(assetRes.headers);
@@ -136,15 +135,54 @@ export default {
         return json({ success: true, reg_no, fee_amount });
       }
 
-      // 3. CANDIDATE LOGIN (Returns available tests for candidate's Yojana)
+      // 3. CANDIDATE LOGIN (Combined Exam Group: 9 & 10 -> One Exam, 11 & 12 -> One Exam)
       if (path === 'candidate/login' && method === 'POST') {
         const { reg_no, dob } = await request.json();
         const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no) = UPPER(?) AND dob = ?')
           .bind((reg_no || '').trim(), (dob || '').trim()).first();
         if (!cand) return json({ success: false, error: 'रजिस्ट्रेशन नंबर या जन्मतिथि गलत है!' }, 401);
+
         const settings = await getSettingsMap(false);
-        const tests = await env.DB.prepare('SELECT * FROM tests WHERE is_active = 1 AND (UPPER(yojna) = UPPER(?) OR yojna = "ALL") ORDER BY id DESC')
-          .bind(cand.post_name || '').all();
+
+        const postUpper = (cand.post_name || '').toUpperCase();
+        let examGroup = postUpper;
+        if (postUpper.includes('CLASS 9') || postUpper.includes('CLASS 10') || postUpper.includes('TABLATE') || postUpper.includes('TABLET')) {
+          examGroup = 'VETRI TABLATE YOJNA (CLASS 9 & 10)';
+        } else if (postUpper.includes('CLASS 11') || postUpper.includes('CLASS 12') || postUpper.includes('LAPTOP')) {
+          examGroup = 'VETRI LAPTOP YOJNA (CLASS 11 & 12)';
+        }
+
+        const tests = await env.DB.prepare(
+          'SELECT * FROM tests WHERE is_active = 1 AND (UPPER(yojna) = UPPER(?) OR UPPER(yojna) = UPPER(?) OR yojna = "ALL") ORDER BY id DESC'
+        ).bind(examGroup, cand.post_name || '').all();
+
+        // Check if scheduled global publish time has passed
+        const publishAtStr = settings.result_publish_at || '';
+        let globalResultLive = false;
+        if (publishAtStr) {
+          const pubTime = new Date(publishAtStr).getTime();
+          if (!isNaN(pubTime) && Date.now() >= pubTime) {
+            globalResultLive = true;
+          }
+        }
+
+        // Calculate candidate Rank among all candidates
+        const allScored = await env.DB.prepare('SELECT id, exam_score FROM candidates ORDER BY exam_score DESC, id ASC').all();
+        const totalCandidates = allScored.results.length;
+        let rank = 1;
+        for (let i = 0; i < allScored.results.length; i++) {
+          if (i > 0 && Number(allScored.results[i].exam_score) < Number(allScored.results[i - 1].exam_score)) {
+            rank = i + 1;
+          }
+          if (allScored.results[i].id === cand.id) {
+            break;
+          }
+        }
+
+        cand.rank = rank;
+        cand.total_candidates = totalCandidates;
+        cand.effective_result_published = (cand.result_published === 1 || globalResultLive) ? 1 : 0;
+
         return json({ success: true, candidate: cand, settings, tests: tests.results });
       }
 
@@ -210,7 +248,7 @@ export default {
         return json({ success: true });
       }
 
-      // 6. CBT EXAM QUESTIONS & SUBMIT (Supports test_id)
+      // 6. CBT EXAM QUESTIONS & SUBMIT
       if (path === 'exam/start' && method === 'POST') {
         const { reg_no, dob, test_id } = await request.json();
         const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no)=UPPER(?) AND dob=?').bind(reg_no, dob).first();
@@ -289,7 +327,12 @@ export default {
         return json({ success: true });
       }
 
-      // Multiple Tests CRUD
+      if (path === 'admin/result/bulk-publish' && method === 'POST') {
+        const { value } = await request.json();
+        await env.DB.prepare('UPDATE candidates SET result_published = ?').bind(value ? 1 : 0).run();
+        return json({ success: true });
+      }
+
       if (path === 'admin/tests' && method === 'POST') {
         const { test_name, yojna, duration_min } = await request.json();
         const res = await env.DB.prepare('INSERT INTO tests (test_name, yojna, duration_min) VALUES (?, ?, ?)')
@@ -309,23 +352,13 @@ export default {
         return json({ success: true });
       }
 
-      // Bulk Question Upload (from MS Word .docx)
       if (path === 'admin/questions/bulk' && method === 'POST') {
         const { test_id, questions } = await request.json();
-        if (!Array.isArray(questions) || !questions.length) {
-          return json({ error: 'कोई वैध प्रश्न नहीं मिला।' }, 400);
-        }
+        if (!Array.isArray(questions) || !questions.length) return json({ error: 'कोई वैध प्रश्न नहीं मिला।' }, 400);
         const stmt = env.DB.prepare('INSERT INTO questions (test_id, question_text, opt_a, opt_b, opt_c, opt_d, correct_opt, marks, negative_marks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         const batch = questions.map(q => stmt.bind(
-          Number(test_id || 0),
-          q.question_text,
-          q.opt_a || '',
-          q.opt_b || '',
-          q.opt_c || '',
-          q.opt_d || '',
-          (q.correct_opt || 'A').toUpperCase(),
-          Number(q.marks ?? 2),
-          Number(q.negative_marks ?? 0.5)
+          Number(test_id || 0), q.question_text, q.opt_a || '', q.opt_b || '', q.opt_c || '', q.opt_d || '',
+          (q.correct_opt || 'A').toUpperCase(), Number(q.marks ?? 2), Number(q.negative_marks ?? 0.5)
         ));
         await env.DB.batch(batch);
         return json({ success: true, count: batch.length });
@@ -380,12 +413,6 @@ export default {
       if (path === 'admin/candidate/edit' && method === 'POST') {
         const c = await request.json();
         if (!c.id) return json({ error: 'Candidate ID आवश्यक है।' }, 400);
-        const qs = await env.DB.prepare('SELECT id, correct_opt, marks FROM questions ORDER BY id ASC').all();
-        const totalQuestions = qs.results.length;
-        const marksPerQ = totalQuestions > 0 ? (Number(qs.results[0].marks) || 1) : 1;
-        let finalScore = Number(c.exam_score ?? 0);
-        let autoCorrectCount = totalQuestions > 0 ? Math.min(totalQuestions, Math.max(0, Math.round(finalScore / marksPerQ))) : Math.max(0, Math.round(finalScore));
-
         await env.DB.prepare(`
           UPDATE candidates SET
             post_name = ?, full_name = ?, father_name = ?, mother_name = ?, dob = ?, gender = ?,
@@ -399,42 +426,9 @@ export default {
           c.aadhaar || '', c.address || '', c.state || 'उत्तर प्रदेश', c.district || '',
           c.pincode || '', c.qualification || '', c.board_univ || '', Number(c.fee_amount ?? 0),
           c.payment_status || 'PENDING', c.txnid || '', c.exam_status || 'PENDING',
-          finalScore, Number(c.result_published ?? 0), c.id
+          Number(c.exam_score ?? 0), Number(c.result_published ?? 0), c.id
         ).run();
-
-        return json({ success: true, score: finalScore, total_questions: totalQuestions, auto_correct_questions: autoCorrectCount });
-      }
-
-      if (path === 'admin/candidates/import' && method === 'POST') {
-        const { records } = await request.json();
-        if (!Array.isArray(records) || !records.length) return json({ error: 'कोई वैध रिकॉर्ड नहीं मिला।' }, 400);
-        const s = await getSettingsMap(false);
-        const countRow = await env.DB.prepare('SELECT COUNT(*) as cnt FROM candidates').first();
-        let nextNum = parseInt(s.reg_start || '110', 10) + (countRow ? countRow.cnt : 0);
-        let imported = 0;
-
-        for (const r of records) {
-          const fullName = (r.full_name || r.name || '').trim();
-          const dob = (r.dob || '').trim();
-          if (!fullName || !dob) continue;
-          const regNo = (r.reg_no || '').trim() || `${s.reg_prefix || 'UP2026'}${String(nextNum++).padStart(5, '0')}`;
-          const existing = await env.DB.prepare('SELECT id FROM candidates WHERE UPPER(reg_no) = UPPER(?)').bind(regNo).first();
-
-          if (existing) {
-            await env.DB.prepare(`
-              UPDATE candidates SET post_name=COALESCE(NULLIF(?,''),post_name), full_name=?, father_name=COALESCE(NULLIF(?,''),father_name),
-              dob=?, category=COALESCE(NULLIF(?,''),category), mobile=COALESCE(NULLIF(?,''),mobile),
-              fee_amount=?, payment_status=COALESCE(NULLIF(?,''),payment_status), exam_score=? WHERE id=?
-            `).bind(r.post_name || '', fullName, r.father_name || '', dob, r.category || 'UR', r.mobile || '', Number(r.fee_amount ?? 25), r.payment_status || 'PENDING', Number(r.exam_score ?? 0), existing.id).run();
-          } else {
-            await env.DB.prepare(`
-              INSERT INTO candidates (reg_no, post_name, full_name, father_name, mother_name, dob, gender, category, mobile, email, aadhaar, address, state, district, pincode, qualification, board_univ, fee_amount, payment_status, admit_card_issued, exam_allowed, exam_status, exam_score, result_published)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).bind(regNo, r.post_name || '', fullName, r.father_name || '', r.mother_name || '', dob, r.gender || 'Male', r.category || 'UR', r.mobile || '', r.email || '', r.aadhaar || '', r.address || '', r.state || 'उत्तर प्रदेश', r.district || '', r.pincode || '', r.qualification || '', r.board_univ || '', Number(r.fee_amount ?? 25), r.payment_status || 'PENDING', Number(r.admit_card_issued ?? 0), Number(r.exam_allowed ?? 1), r.exam_status || 'PENDING', Number(r.exam_score ?? 0), Number(r.result_published ?? 0)).run();
-          }
-          imported++;
-        }
-        return json({ success: true, imported });
+        return json({ success: true });
       }
 
       if (path.startsWith('admin/candidate/') && method === 'DELETE') {
