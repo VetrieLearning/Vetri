@@ -126,7 +126,7 @@
       <li><a href="/apply.html" style="background:#16a34a;">ऑनलाइन आवेदन (Apply)</a></li>
       <li><a onclick="openPage('calendar')">परीक्षा कैलेंडर</a></li>
       <li><a onclick="openPage('syllabus')">पाठ्यक्रम (Syllabus)</a></li>
-      <li><a onclick="openPage('result')">चयन परिणाम</a></li>
+      <li><a href="/result.html" style="background:#d97706;">चयन परिणाम</a></li>
       <li><a onclick="openPage('contact')">संपर्क करें</a></li>
     </ul>
   </nav>
@@ -157,6 +157,7 @@
               <li><a href="/login.html?tab=payment">➤ शुल्क भुगतान (Fee Payment)</a></li>
               <li><a href="/login.html?tab=admit">➤ प्रवेश पत्र डाउनलोड (Admit Card)</a></li>
               <li><a href="/login.html?tab=exam">➤ ऑनलाइन परीक्षा (Start CBT Exam)</a></li>
+              <li><a href="/result.html" style="color:#d97706;">➤ चयन परिणाम व रैंक (Result & Rank)</a></li>
               <li><a onclick="openPage('calendar')" style="cursor:pointer;">➤ वार्षिक परीक्षा कैलेंडर</a></li>
               <li><a href="/admin.html">➤ विभागीय लॉगिन (Admin Panel)</a></li>
             </ul>
@@ -207,6 +208,7 @@
         <h3>त्वरित लिंक</h3>
         <p><a href="/apply.html">• ऑनलाइन आवेदन</a></p>
         <p><a href="/login.html">• कैंडिडेट डैशबोर्ड</a></p>
+        <p><a href="/result.html">• चयन परिणाम व रैंक</a></p>
         <p><a href="/admin.html">• एडमिन लॉगिन</a></p>
       </div>
       <div>
@@ -328,7 +330,6 @@
       const page = (siteData.pages || []).find(p => p.slug === slug);
       let rawContent = page ? page.content : '';
 
-      // Agar Admin ne Direct Redirect Link set kiya hai toh seedha us link par bhejein
       const match = rawContent.match(/^<!--REDIRECT:(.*?)-->\n?/);
       if (match && match[1]) {
         window.open(match[1], '_blank');
