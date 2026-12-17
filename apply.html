@@ -66,8 +66,10 @@
         <div>
           <label>Apply For (योजना चुनें) *</label>
           <select id="post_name" onchange="updateClassOptions()">
-            <option value="VETRI TABLET YOJNA">VETRI TABLET YOJNA</option>
-            <option value="VETRI LAPTOP YOJNA">VETRI LAPTOP YOJNA</option>
+            <option value="VETRI TABLATE YOJNA FOR CLASS 9">VETRI TABLATE YOJNA FOR CLASS 9</option>
+            <option value="VETRI TABLATE YOJNA FOR CLASS 10">VETRI TABLATE YOJNA FOR CLASS 10</option>
+            <option value="VETRI LAPTOP YOJNA FOR CLASS 11">VETRI LAPTOP YOJNA FOR CLASS 11</option>
+            <option value="VETRI LAPTOP YOJNA FOR CLASS 12">VETRI LAPTOP YOJNA FOR CLASS 12</option>
           </select>
         </div>
         <div><label>अभ्यर्थी का पूरा नाम *</label><input id="full_name" oninput="updateDeclarationText()" required></div>
@@ -121,10 +123,12 @@
       <h3>भाग-4: विद्यालय विवरण (जहाँ छात्र/छात्रा अध्ययनरत है)</h3>
       <div class="grid">
         <div>
-          <label>Class (कक्षा) *</label>
-          <select id="qualification">
+          <label>Class (कक्षा — योजना के अनुसार स्वतः चयनित) *</label>
+          <select id="qualification" style="background:#f1f5f9;font-weight:700;color:#0b3c6d;" disabled>
             <option value="Class - 9">Class - 9</option>
             <option value="Class - 10">Class - 10</option>
+            <option value="Class - 11">Class - 11</option>
+            <option value="Class - 12">Class - 12</option>
           </select>
         </div>
         <div><label>विद्यालय का नाम (School Name) *</label><input id="board_univ" placeholder="अपने स्कूल / कॉलेज का पूरा नाम लिखें"></div>
@@ -219,8 +223,8 @@
     let fees = { UR: 950, EWS: 850, OBC: 850, SC: 650, ST: 650 };
     let photoData = '', signData = '';
     let photoStream = null, signStream = null;
-    let photoFacing = 'user';        // Default Front camera for passport photo
-    let signFacing = 'environment';  // Default Back camera for paper signature
+    let photoFacing = 'user';
+    let signFacing = 'environment';
 
     fetch('/api/site-data', { cache: 'no-store' }).then(r => r.json()).then(d => {
       const s = d.settings || {};
@@ -229,19 +233,18 @@
       updateFee();
     }).catch(() => {});
 
+    // Auto-select Class based on chosen Scheme
     function updateClassOptions() {
       const scheme = document.getElementById('post_name').value;
       const classSelect = document.getElementById('qualification');
-      if (scheme === 'VETRI TABLET YOJNA') {
-        classSelect.innerHTML = `
-          <option value="Class - 9">Class - 9</option>
-          <option value="Class - 10">Class - 10</option>
-        `;
-      } else {
-        classSelect.innerHTML = `
-          <option value="Class - 11">Class - 11</option>
-          <option value="Class - 12">Class - 12</option>
-        `;
+      if (scheme.includes('CLASS 9')) {
+        classSelect.value = 'Class - 9';
+      } else if (scheme.includes('CLASS 10')) {
+        classSelect.value = 'Class - 10';
+      } else if (scheme.includes('CLASS 11')) {
+        classSelect.value = 'Class - 11';
+      } else if (scheme.includes('CLASS 12')) {
+        classSelect.value = 'Class - 12';
       }
     }
 
@@ -333,7 +336,6 @@
       canvas.height = 280;
       const ctx = canvas.getContext('2d');
 
-      // Center-crop video to passport aspect ratio
       const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
       const targetRatio = canvas.width / canvas.height;
       let sx = 0, sy = 0, sw = vw, sh = vh;
@@ -407,7 +409,6 @@
     function captureLiveSign() {
       const video = document.getElementById('sign-cam');
       if (!video || video.readyState < 2) return alert('कैमरा लोड हो रहा है, कृपया 1 सेकंड रुकें...');
-      // Exact 3:1 Signature Size (300 x 100)
       const canvas = document.createElement('canvas');
       canvas.width = 300;
       canvas.height = 100;
