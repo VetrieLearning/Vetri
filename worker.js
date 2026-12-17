@@ -10,6 +10,22 @@ async function hmacSha256(key, msg) {
   return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function ensureSchema(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS tests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      test_name TEXT NOT NULL,
+      yojna TEXT NOT NULL,
+      duration_min INTEGER DEFAULT 30,
+      is_active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  try {
+    await db.prepare('ALTER TABLE questions ADD COLUMN test_id INTEGER DEFAULT 0').run();
+  } catch (e) {}
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -43,6 +59,8 @@ export default {
     };
 
     try {
+      await ensureSchema(env.DB);
+
       // PayU Money Auto-Verification Callback
       if (url.pathname === '/api/payu/callback' && request.method === 'POST') {
         const formData = await request.formData();
@@ -118,14 +136,16 @@ export default {
         return json({ success: true, reg_no, fee_amount });
       }
 
-      // 3. CANDIDATE LOGIN
+      // 3. CANDIDATE LOGIN (Returns available tests for candidate's Yojana)
       if (path === 'candidate/login' && method === 'POST') {
         const { reg_no, dob } = await request.json();
         const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no) = UPPER(?) AND dob = ?')
           .bind((reg_no || '').trim(), (dob || '').trim()).first();
         if (!cand) return json({ success: false, error: 'रजिस्ट्रेशन नंबर या जन्मतिथि गलत है!' }, 401);
         const settings = await getSettingsMap(false);
-        return json({ success: true, candidate: cand, settings });
+        const tests = await env.DB.prepare('SELECT * FROM tests WHERE is_active = 1 AND (UPPER(yojna) = UPPER(?) OR yojna = "ALL") ORDER BY id DESC')
+          .bind(cand.post_name || '').all();
+        return json({ success: true, candidate: cand, settings, tests: tests.results });
       }
 
       // 3B. CANDIDATE MANUAL QR / BANK UTR SUBMIT
@@ -154,17 +174,8 @@ export default {
         const hash = await sha512(hashStr);
 
         return json({
-          key: s.payu_key,
-          txnid,
-          amount,
-          productinfo,
-          firstname,
-          email,
-          phone: cand.mobile,
-          udf1: cand.reg_no,
-          surl: `${url.origin}/api/payu/callback`,
-          furl: `${url.origin}/api/payu/callback`,
-          hash
+          key: s.payu_key, txnid, amount, productinfo, firstname, email, phone: cand.mobile,
+          udf1: cand.reg_no, surl: `${url.origin}/api/payu/callback`, furl: `${url.origin}/api/payu/callback`, hash
         });
       }
 
@@ -199,23 +210,40 @@ export default {
         return json({ success: true });
       }
 
-      // 6. CBT EXAM QUESTIONS & SUBMIT
+      // 6. CBT EXAM QUESTIONS & SUBMIT (Supports test_id)
       if (path === 'exam/start' && method === 'POST') {
-        const { reg_no, dob } = await request.json();
+        const { reg_no, dob, test_id } = await request.json();
         const cand = await env.DB.prepare('SELECT * FROM candidates WHERE UPPER(reg_no)=UPPER(?) AND dob=?').bind(reg_no, dob).first();
         if (!cand) return json({ error: 'अमान्य लॉगिन विवरण!' }, 401);
         if (!cand.exam_allowed) return json({ error: 'Admin द्वारा आपकी परीक्षा रोकी गई है (Not Allowed)।' }, 403);
         if (cand.exam_status === 'COMPLETED' || cand.exam_status === 'LOCKED') {
           return json({ error: `आपकी परीक्षा पहले ही ${cand.exam_status} हो चुकी है।` }, 403);
         }
-        const qs = await env.DB.prepare('SELECT id, question_text, opt_a, opt_b, opt_c, opt_d, marks, negative_marks FROM questions').all();
+
         const s = await getSettingsMap(false);
-        return json({ candidate: cand, questions: qs.results, duration: parseInt(s.exam_duration_min || '30', 10), exam_title: s.exam_title });
+        let qs;
+        let duration = parseInt(s.exam_duration_min || '30', 10);
+        let exam_title = s.exam_title || 'AI Proctored CBT';
+
+        if (test_id && Number(test_id) > 0) {
+          const testRow = await env.DB.prepare('SELECT * FROM tests WHERE id = ?').bind(Number(test_id)).first();
+          if (testRow) {
+            exam_title = testRow.test_name;
+            duration = testRow.duration_min || duration;
+          }
+          qs = await env.DB.prepare('SELECT id, question_text, opt_a, opt_b, opt_c, opt_d, marks, negative_marks FROM questions WHERE test_id = ?').bind(Number(test_id)).all();
+        } else {
+          qs = await env.DB.prepare('SELECT id, question_text, opt_a, opt_b, opt_c, opt_d, marks, negative_marks FROM questions').all();
+        }
+
+        return json({ candidate: cand, questions: qs.results, duration, exam_title });
       }
 
       if (path === 'exam/submit' && method === 'POST') {
-        const { reg_no, answers, status } = await request.json();
-        const qs = await env.DB.prepare('SELECT id, correct_opt, marks, negative_marks FROM questions').all();
+        const { reg_no, answers, status, test_id } = await request.json();
+        const qs = (test_id && Number(test_id) > 0)
+          ? await env.DB.prepare('SELECT id, correct_opt, marks, negative_marks FROM questions WHERE test_id = ?').bind(Number(test_id)).all()
+          : await env.DB.prepare('SELECT id, correct_opt, marks, negative_marks FROM questions').all();
         let score = 0;
         for (const q of qs.results) {
           const ans = answers[q.id];
@@ -246,8 +274,9 @@ export default {
         const banners = await env.DB.prepare('SELECT * FROM banners ORDER BY id DESC').all();
         const pages = await env.DB.prepare('SELECT * FROM pages').all();
         const candidates = await env.DB.prepare('SELECT * FROM candidates ORDER BY id DESC').all();
+        const tests = await env.DB.prepare('SELECT * FROM tests ORDER BY id DESC').all();
         const questions = await env.DB.prepare('SELECT * FROM questions ORDER BY id DESC').all();
-        return json({ settings, notices: notices.results, banners: banners.results, pages: pages.results, candidates: candidates.results, questions: questions.results });
+        return json({ settings, notices: notices.results, banners: banners.results, pages: pages.results, candidates: candidates.results, tests: tests.results, questions: questions.results });
       }
 
       if (path === 'settings' && method === 'POST') {
@@ -257,6 +286,59 @@ export default {
           .filter(([k, v]) => v !== undefined && !(k === 'admin_password' && String(v).trim() === ''))
           .map(([k, v]) => stmt.bind(k, String(v)));
         if (batch.length > 0) await env.DB.batch(batch);
+        return json({ success: true });
+      }
+
+      // Multiple Tests CRUD
+      if (path === 'admin/tests' && method === 'POST') {
+        const { test_name, yojna, duration_min } = await request.json();
+        const res = await env.DB.prepare('INSERT INTO tests (test_name, yojna, duration_min) VALUES (?, ?, ?)')
+          .bind(test_name.trim(), yojna, Number(duration_min || 30)).run();
+        return json({ success: true, id: res.meta?.last_row_id });
+      }
+      if (path === 'admin/tests/update' && method === 'POST') {
+        const { id, test_name, yojna, duration_min } = await request.json();
+        await env.DB.prepare('UPDATE tests SET test_name = ?, yojna = ?, duration_min = ? WHERE id = ?')
+          .bind(test_name.trim(), yojna, Number(duration_min || 30), id).run();
+        return json({ success: true });
+      }
+      if (path.startsWith('admin/tests/') && method === 'DELETE') {
+        const tid = Number(path.split('/')[2]);
+        await env.DB.prepare('DELETE FROM questions WHERE test_id = ?').bind(tid).run();
+        await env.DB.prepare('DELETE FROM tests WHERE id = ?').bind(tid).run();
+        return json({ success: true });
+      }
+
+      // Bulk Question Upload (from MS Word .docx)
+      if (path === 'admin/questions/bulk' && method === 'POST') {
+        const { test_id, questions } = await request.json();
+        if (!Array.isArray(questions) || !questions.length) {
+          return json({ error: 'कोई वैध प्रश्न नहीं मिला।' }, 400);
+        }
+        const stmt = env.DB.prepare('INSERT INTO questions (test_id, question_text, opt_a, opt_b, opt_c, opt_d, correct_opt, marks, negative_marks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        const batch = questions.map(q => stmt.bind(
+          Number(test_id || 0),
+          q.question_text,
+          q.opt_a || '',
+          q.opt_b || '',
+          q.opt_c || '',
+          q.opt_d || '',
+          (q.correct_opt || 'A').toUpperCase(),
+          Number(q.marks ?? 2),
+          Number(q.negative_marks ?? 0.5)
+        ));
+        await env.DB.batch(batch);
+        return json({ success: true, count: batch.length });
+      }
+
+      if (path === 'admin/questions' && method === 'POST') {
+        const q = await request.json();
+        await env.DB.prepare('INSERT INTO questions (test_id, question_text, opt_a, opt_b, opt_c, opt_d, correct_opt, marks, negative_marks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(Number(q.test_id || 0), q.question_text, q.opt_a, q.opt_b, q.opt_c, q.opt_d, q.correct_opt, q.marks || 2, q.negative_marks || 0.5).run();
+        return json({ success: true });
+      }
+      if (path.startsWith('admin/questions/') && method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM questions WHERE id = ?').bind(path.split('/')[2]).run();
         return json({ success: true });
       }
 
@@ -287,7 +369,6 @@ export default {
         return json({ success: true });
       }
 
-      // Admin Single-Field Update
       if (path === 'admin/candidate/update' && method === 'POST') {
         const { id, field, value } = await request.json();
         const allowed = ['payment_status', 'admit_card_issued', 'exam_allowed', 'result_published', 'exam_status', 'exam_score'];
@@ -296,84 +377,37 @@ export default {
         return json({ success: true });
       }
 
-      // NEW: Admin Full Student Profile + Score Edit (Auto-Syncs Questions)
       if (path === 'admin/candidate/edit' && method === 'POST') {
         const c = await request.json();
         if (!c.id) return json({ error: 'Candidate ID आवश्यक है।' }, 400);
-
         const qs = await env.DB.prepare('SELECT id, correct_opt, marks FROM questions ORDER BY id ASC').all();
         const totalQuestions = qs.results.length;
         const marksPerQ = totalQuestions > 0 ? (Number(qs.results[0].marks) || 1) : 1;
-
-        // Calculate correct questions automatically from score or explicit override
         let finalScore = Number(c.exam_score ?? 0);
         let autoCorrectCount = totalQuestions > 0 ? Math.min(totalQuestions, Math.max(0, Math.round(finalScore / marksPerQ))) : Math.max(0, Math.round(finalScore));
 
         await env.DB.prepare(`
           UPDATE candidates SET
-            post_name = ?,
-            full_name = ?,
-            father_name = ?,
-            mother_name = ?,
-            dob = ?,
-            gender = ?,
-            category = ?,
-            mobile = ?,
-            email = ?,
-            aadhaar = ?,
-            address = ?,
-            state = ?,
-            district = ?,
-            pincode = ?,
-            qualification = ?,
-            board_univ = ?,
-            fee_amount = ?,
-            payment_status = ?,
-            txnid = ?,
-            exam_status = ?,
-            exam_score = ?,
-            result_published = ?
+            post_name = ?, full_name = ?, father_name = ?, mother_name = ?, dob = ?, gender = ?,
+            category = ?, mobile = ?, email = ?, aadhaar = ?, address = ?, state = ?, district = ?,
+            pincode = ?, qualification = ?, board_univ = ?, fee_amount = ?, payment_status = ?,
+            txnid = ?, exam_status = ?, exam_score = ?, result_published = ?
           WHERE id = ?
         `).bind(
-          c.post_name || '',
-          c.full_name || '',
-          c.father_name || '',
-          c.mother_name || '',
-          c.dob || '',
-          c.gender || 'Male',
-          c.category || 'UR',
-          c.mobile || '',
-          c.email || '',
-          c.aadhaar || '',
-          c.address || '',
-          c.state || 'उत्तर प्रदेश',
-          c.district || '',
-          c.pincode || '',
-          c.qualification || '',
-          c.board_univ || '',
-          Number(c.fee_amount ?? 0),
-          c.payment_status || 'PENDING',
-          c.txnid || '',
-          c.exam_status || 'PENDING',
-          finalScore,
-          Number(c.result_published ?? 0),
-          c.id
+          c.post_name || '', c.full_name || '', c.father_name || '', c.mother_name || '',
+          c.dob || '', c.gender || 'Male', c.category || 'UR', c.mobile || '', c.email || '',
+          c.aadhaar || '', c.address || '', c.state || 'उत्तर प्रदेश', c.district || '',
+          c.pincode || '', c.qualification || '', c.board_univ || '', Number(c.fee_amount ?? 0),
+          c.payment_status || 'PENDING', c.txnid || '', c.exam_status || 'PENDING',
+          finalScore, Number(c.result_published ?? 0), c.id
         ).run();
 
-        return json({
-          success: true,
-          score: finalScore,
-          total_questions: totalQuestions,
-          auto_correct_questions: autoCorrectCount
-        });
+        return json({ success: true, score: finalScore, total_questions: totalQuestions, auto_correct_questions: autoCorrectCount });
       }
 
-      // Admin Bulk Candidate Data Import
       if (path === 'admin/candidates/import' && method === 'POST') {
         const { records } = await request.json();
-        if (!Array.isArray(records) || !records.length) {
-          return json({ error: 'कोई वैध रिकॉर्ड नहीं मिला।' }, 400);
-        }
+        if (!Array.isArray(records) || !records.length) return json({ error: 'कोई वैध रिकॉर्ड नहीं मिला।' }, 400);
         const s = await getSettingsMap(false);
         const countRow = await env.DB.prepare('SELECT COUNT(*) as cnt FROM candidates').first();
         let nextNum = parseInt(s.reg_start || '110', 10) + (countRow ? countRow.cnt : 0);
@@ -383,86 +417,28 @@ export default {
           const fullName = (r.full_name || r.name || '').trim();
           const dob = (r.dob || '').trim();
           if (!fullName || !dob) continue;
-
           const regNo = (r.reg_no || '').trim() || `${s.reg_prefix || 'UP2026'}${String(nextNum++).padStart(5, '0')}`;
           const existing = await env.DB.prepare('SELECT id FROM candidates WHERE UPPER(reg_no) = UPPER(?)').bind(regNo).first();
 
           if (existing) {
             await env.DB.prepare(`
-              UPDATE candidates SET
-                post_name = COALESCE(NULLIF(?, ''), post_name),
-                full_name = ?,
-                father_name = COALESCE(NULLIF(?, ''), father_name),
-                mother_name = COALESCE(NULLIF(?, ''), mother_name),
-                dob = ?,
-                gender = COALESCE(NULLIF(?, ''), gender),
-                category = COALESCE(NULLIF(?, ''), category),
-                mobile = COALESCE(NULLIF(?, ''), mobile),
-                email = COALESCE(NULLIF(?, ''), email),
-                aadhaar = COALESCE(NULLIF(?, ''), aadhaar),
-                address = COALESCE(NULLIF(?, ''), address),
-                state = COALESCE(NULLIF(?, ''), state),
-                district = COALESCE(NULLIF(?, ''), district),
-                pincode = COALESCE(NULLIF(?, ''), pincode),
-                qualification = COALESCE(NULLIF(?, ''), qualification),
-                board_univ = COALESCE(NULLIF(?, ''), board_univ),
-                fee_amount = ?,
-                payment_status = COALESCE(NULLIF(?, ''), payment_status),
-                admit_card_issued = ?,
-                exam_allowed = ?,
-                exam_status = COALESCE(NULLIF(?, ''), exam_status),
-                exam_score = ?,
-                result_published = ?
-              WHERE id = ?
-            `).bind(
-              r.post_name || '', fullName, r.father_name || '', r.mother_name || '',
-              dob, r.gender || 'Male', r.category || 'UR', r.mobile || '', r.email || '',
-              r.aadhaar || '', r.address || '', r.state || 'उत्तर प्रदेश', r.district || '',
-              r.pincode || '', r.qualification || '', r.board_univ || '',
-              Number(r.fee_amount ?? 25), r.payment_status || 'PENDING',
-              Number(r.admit_card_issued ?? 0), Number(r.exam_allowed ?? 1),
-              r.exam_status || 'PENDING', Number(r.exam_score ?? 0),
-              Number(r.result_published ?? 0), existing.id
-            ).run();
+              UPDATE candidates SET post_name=COALESCE(NULLIF(?,''),post_name), full_name=?, father_name=COALESCE(NULLIF(?,''),father_name),
+              dob=?, category=COALESCE(NULLIF(?,''),category), mobile=COALESCE(NULLIF(?,''),mobile),
+              fee_amount=?, payment_status=COALESCE(NULLIF(?,''),payment_status), exam_score=? WHERE id=?
+            `).bind(r.post_name || '', fullName, r.father_name || '', dob, r.category || 'UR', r.mobile || '', Number(r.fee_amount ?? 25), r.payment_status || 'PENDING', Number(r.exam_score ?? 0), existing.id).run();
           } else {
             await env.DB.prepare(`
-              INSERT INTO candidates (
-                reg_no, post_name, full_name, father_name, mother_name, dob, gender, category,
-                mobile, email, aadhaar, address, state, district, pincode,
-                qualification, board_univ, passing_year, percentage, photo_url, sign_url,
-                fee_amount, payment_status, admit_card_issued, exam_allowed, exam_status, exam_score, result_published
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).bind(
-              regNo, r.post_name || '', fullName, r.father_name || '', r.mother_name || '',
-              dob, r.gender || 'Male', r.category || 'UR', r.mobile || '', r.email || '',
-              r.aadhaar || '', r.address || '', r.state || 'उत्तर प्रदेश', r.district || '',
-              r.pincode || '', r.qualification || '', r.board_univ || '',
-              r.passing_year || '', r.percentage || '', r.photo_url || '', r.sign_url || '',
-              Number(r.fee_amount ?? 25), r.payment_status || 'PENDING',
-              Number(r.admit_card_issued ?? 0), Number(r.exam_allowed ?? 1),
-              r.exam_status || 'PENDING', Number(r.exam_score ?? 0), Number(r.result_published ?? 0)
-            ).run();
+              INSERT INTO candidates (reg_no, post_name, full_name, father_name, mother_name, dob, gender, category, mobile, email, aadhaar, address, state, district, pincode, qualification, board_univ, fee_amount, payment_status, admit_card_issued, exam_allowed, exam_status, exam_score, result_published)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).bind(regNo, r.post_name || '', fullName, r.father_name || '', r.mother_name || '', dob, r.gender || 'Male', r.category || 'UR', r.mobile || '', r.email || '', r.aadhaar || '', r.address || '', r.state || 'उत्तर प्रदेश', r.district || '', r.pincode || '', r.qualification || '', r.board_univ || '', Number(r.fee_amount ?? 25), r.payment_status || 'PENDING', Number(r.admit_card_issued ?? 0), Number(r.exam_allowed ?? 1), r.exam_status || 'PENDING', Number(r.exam_score ?? 0), Number(r.result_published ?? 0)).run();
           }
           imported++;
         }
-
         return json({ success: true, imported });
       }
 
       if (path.startsWith('admin/candidate/') && method === 'DELETE') {
         await env.DB.prepare('DELETE FROM candidates WHERE id = ?').bind(path.split('/')[2]).run();
-        return json({ success: true });
-      }
-
-      // Admin Question Bank
-      if (path === 'admin/questions' && method === 'POST') {
-        const q = await request.json();
-        await env.DB.prepare('INSERT INTO questions (question_text, opt_a, opt_b, opt_c, opt_d, correct_opt, marks, negative_marks) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(q.question_text, q.opt_a, q.opt_b, q.opt_c, q.opt_d, q.correct_opt, q.marks || 2, q.negative_marks || 0.5).run();
-        return json({ success: true });
-      }
-      if (path.startsWith('admin/questions/') && method === 'DELETE') {
-        await env.DB.prepare('DELETE FROM questions WHERE id = ?').bind(path.split('/')[2]).run();
         return json({ success: true });
       }
 
