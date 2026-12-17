@@ -27,7 +27,7 @@
 
     .panel { display: none; background: #fff; padding: 22px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow-x: auto; }
     .panel.active { display: block; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 10px; font-size: 13.5px; }
     table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
@@ -56,6 +56,23 @@
     .count-badge { background: #e2e8f0; color: #0f172a; padding: 5px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; }
 
     .cms-tools { background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 12px; }
+
+    /* EDIT STUDENT PROFILE & SCORE MODAL */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+      z-index: 9999; align-items: center; justify-content: center; padding: 15px;
+    }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto;
+      border-radius: 10px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 15px;
+    }
+    .score-highlight-box {
+      background: #ecfdf5; border: 2px solid #16a34a; border-radius: 8px; padding: 14px; margin-bottom: 15px;
+    }
   </style>
 </head>
 <body>
@@ -208,9 +225,9 @@
         <button class="btn" onclick="saveSettings()">💾 शुल्क, ON/OFF, Bank Account, QR व API Keys सेव करें</button>
       </div>
 
-      <!-- TAB 3: CANDIDATES, SEARCH, IMPORT/EXPORT, ADMIT CARD & EXAM CONTROL -->
+      <!-- TAB 3: CANDIDATES, SEARCH, IMPORT/EXPORT, EDIT PROFILE & SCORE, RESET -->
       <div id="t-cands" class="panel">
-        <h3>पंजीकृत अभ्यर्थी (Search, Import/Export, शुल्क, एडमिट कार्ड, Test Reset व रिजल्ट कंट्रोल)</h3>
+        <h3>पंजीकृत अभ्यर्थी (Search, Import/Export, Edit Profile/Score, Test Reset व रिजल्ट कंट्रोल)</h3>
 
         <div class="cand-toolbar">
           <div class="search-group">
@@ -318,7 +335,7 @@
         </table>
       </div>
 
-      <!-- TAB 6: CMS PAGES (WRITE TEXT + UPLOAD FILE/IMAGE/PDF + DIRECT LINK) -->
+      <!-- TAB 6: CMS PAGES -->
       <div id="t-pages" class="panel">
         <h3>मेनू पेजों की सामग्री लिखें, फ़ाइल/फ़ोटो अपलोड करें या डायरेक्ट लिंक जोड़ें</h3>
         <div class="form-grid">
@@ -337,8 +354,8 @@
             <input id="p-title" placeholder="जैसे: पाठ्यक्रम (Syllabus 2026-27)">
           </div>
           <div>
-            <label>3. डायरेक्ट लिंक (Optional — यदि क्लिक करने पर सीधे यह लिंक खुले)</label>
-            <input id="p-redirect-link" placeholder="जैसे: https://... (खाली छोड़ें यदि नीचे सामग्री दिखानी हो)">
+            <label>3. डायरेक्ट लिंक (Optional)</label>
+            <input id="p-redirect-link" placeholder="https://...">
           </div>
         </div>
 
@@ -346,15 +363,15 @@
           <strong style="display:block;margin-bottom:8px;color:#0b3c6d;font-size:13.5px;">📎 इस पेज में फ़ोटो, PDF या क्लिक करने योग्य लिंक जोड़ें:</strong>
           <div class="form-grid">
             <div>
-              <label>फ़ोटो / नोटिस इमेज अपलोड करें (पेज में सीधे दिखेगी)</label>
+              <label>फ़ोटो / नोटिस इमेज अपलोड करें</label>
               <input type="file" accept="image/*" onchange="insertPageImage(this)">
             </div>
             <div>
-              <label>PDF / डॉक्यूमेंट फ़ाइल अपलोड करें (Download बटन बनेगा)</label>
+              <label>PDF / डॉक्यूमेंट फ़ाइल अपलोड करें</label>
               <input type="file" accept=".pdf,.doc,.docx" onchange="insertPagePDF(this)">
             </div>
             <div>
-              <label>कोई बाहरी लिंक बटन जोड़ें (URL पेस्ट करें)</label>
+              <label>कोई बाहरी लिंक बटन जोड़ें</label>
               <div style="display:flex;gap:6px;">
                 <input id="p-ext-url" placeholder="https://..." style="margin-bottom:0;">
                 <button type="button" class="btn btn-green" onclick="insertCustomLink()" style="white-space:nowrap;">+ Link जोड़ें</button>
@@ -363,9 +380,114 @@
           </div>
         </div>
 
-        <label>4. पेज की विस्तृत सामग्री (यहाँ लिखें या ऊपर से अपलोड की गई फ़ाइल अपने आप जुड़ जाएगी)</label>
+        <label>4. पेज की विस्तृत सामग्री</label>
         <textarea id="p-content" rows="9" placeholder="यहाँ अपना पूरा विवरण लिखें..."></textarea>
         <button class="btn" onclick="savePage()">💾 पेज सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT STUDENT PROFILE & SCORE MODAL -->
+  <div id="edit-cand-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="margin:0;color:#0b3c6d;">✏️ छात्र प्रोफ़ाइल व स्कोर एडिट करें (<span id="ec-reg-title"></span>)</h3>
+        <button class="btn btn-sm btn-danger" onclick="closeEditModal()">✖ बंद करें</button>
+      </div>
+
+      <input type="hidden" id="ec-id">
+
+      <!-- SCORE & AUTO-QUESTION SYNC BOX -->
+      <div class="score-highlight-box">
+        <strong style="color:#166534;display:block;margin-bottom:8px;font-size:14.5px;">🏆 परीक्षा स्कोर व सही प्रश्न एडिट (Auto-Sync)</strong>
+        <div class="form-grid">
+          <div>
+            <label>Exam Score (अंक)</label>
+            <input type="number" step="0.5" id="ec-exam_score" oninput="syncQuestionsFromScore()">
+          </div>
+          <div>
+            <label>Auto-Synced सही प्रश्न (उदा. 100 में से)</label>
+            <input type="number" id="ec-correct_q" readonly style="background:#f1f5f9;font-weight:700;color:#0b3c6d;">
+          </div>
+          <div>
+            <label>Exam Status</label>
+            <select id="ec-exam_status">
+              <option value="PENDING">PENDING</option>
+              <option value="NOT_STARTED">NOT_STARTED</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="LOCKED">LOCKED</option>
+            </select>
+          </div>
+          <div>
+            <label>Result Status</label>
+            <select id="ec-result_published">
+              <option value="0">Hidden (Draft)</option>
+              <option value="1">Published (छात्र को दिखे)</option>
+            </select>
+          </div>
+        </div>
+        <small id="ec-score-hint" style="color:#166534;font-weight:600;"></small>
+      </div>
+
+      <!-- STUDENT PROFILE FIELDS -->
+      <div class="form-grid">
+        <div>
+          <label>योजना (Apply For)</label>
+          <select id="ec-post_name">
+            <option value="VETRI TABLATE YOJNA FOR CLASS 9">VETRI TABLATE YOJNA FOR CLASS 9</option>
+            <option value="VETRI TABLATE YOJNA FOR CLASS 10">VETRI TABLATE YOJNA FOR CLASS 10</option>
+            <option value="VETRI LAPTOP YOJNA FOR CLASS 11">VETRI LAPTOP YOJNA FOR CLASS 11</option>
+            <option value="VETRI LAPTOP YOJNA FOR CLASS 12">VETRI LAPTOP YOJNA FOR CLASS 12</option>
+            <option value="VETRI TABLET YOJNA">VETRI TABLET YOJNA</option>
+            <option value="VETRI LAPTOP YOJNA">VETRI LAPTOP YOJNA</option>
+          </select>
+        </div>
+        <div><label>अभ्यर्थी का पूरा नाम</label><input id="ec-full_name"></div>
+        <div><label>पिता का नाम</label><input id="ec-father_name"></div>
+        <div><label>माता का नाम</label><input id="ec-mother_name"></div>
+        <div><label>जन्मतिथि (DOB)</label><input type="date" id="ec-dob"></div>
+        <div>
+          <label>लिंग (Gender)</label>
+          <select id="ec-gender">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label>श्रेणी (Category)</label>
+          <select id="ec-category">
+            <option value="UR">UR</option>
+            <option value="EWS">EWS</option>
+            <option value="OBC">OBC</option>
+            <option value="SC">SC</option>
+            <option value="ST">ST</option>
+          </select>
+        </div>
+        <div><label>मोबाइल नंबर</label><input id="ec-mobile"></div>
+        <div><label>ईमेल</label><input id="ec-email"></div>
+        <div><label>आधार नंबर</label><input id="ec-aadhaar"></div>
+        <div><label>कक्षा (Class)</label><input id="ec-qualification"></div>
+        <div><label>विद्यालय का नाम (School Name)</label><input id="ec-board_univ"></div>
+        <div><label>शुल्क (₹)</label><input type="number" id="ec-fee_amount"></div>
+        <div>
+          <label>Payment Status</label>
+          <select id="ec-payment_status">
+            <option value="PENDING">PENDING</option>
+            <option value="PAID">PAID</option>
+          </select>
+        </div>
+        <div><label>UTR / Transaction ID</label><input id="ec-txnid"></div>
+        <div><label>राज्य (State)</label><input id="ec-state"></div>
+        <div><label>जिला (District)</label><input id="ec-district"></div>
+        <div><label>पिनकोड (Pincode)</label><input id="ec-pincode"></div>
+      </div>
+      <label>पूरा पता (Address)</label>
+      <textarea id="ec-address" rows="2"></textarea>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+        <button class="btn" style="background:#64748b;" onclick="closeEditModal()">रद्द करें</button>
+        <button class="btn btn-green" onclick="saveCandidateEdit()">💾 सभी बदलाव सेव करें</button>
       </div>
     </div>
   </div>
@@ -453,7 +575,6 @@
       reader.readAsDataURL(file);
     }
 
-    // CMS Page Image Upload Helper
     function insertPageImage(input) {
       const file = input.files[0];
       if (!file) return;
@@ -468,9 +589,8 @@
           canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          const ta = document.getElementById('p-content');
-          ta.value += `\n<div style="margin:15px 0;text-align:center;"><img src="${dataUrl}" style="max-width:100%;border-radius:6px;border:1px solid #cbd5e1;"></div>\n`;
-          alert('✅ फ़ोटो पेज सामग्री में जुड़ गई है! अब नीचे "पेज सेव करें" दबाएं।');
+          document.getElementById('p-content').value += `\n<div style="margin:15px 0;text-align:center;"><img src="${dataUrl}" style="max-width:100%;border-radius:6px;border:1px solid #cbd5e1;"></div>\n`;
+          alert('✅ फ़ोटो जुड़ गई है! अब "पेज सेव करें" दबाएं।');
           input.value = '';
         };
         img.src = e.target.result;
@@ -478,33 +598,29 @@
       reader.readAsDataURL(file);
     }
 
-    // CMS Page PDF/File Upload Helper
     function insertPagePDF(input) {
       const file = input.files[0];
       if (!file) return;
       if (file.size > 900 * 1024) {
         input.value = '';
-        return alert('⚠️ फ़ाइल 900KB से बड़ी है! बड़ी PDF के लिए Google Drive पर अपलोड करके उसका लिंक "बाहरी लिंक बटन" में पेस्ट करें।');
+        return alert('⚠️ फ़ाइल 900KB से बड़ी है! बड़ी PDF के लिए Google Drive लिंक का उपयोग करें।');
       }
       const reader = new FileReader();
       reader.onload = e => {
-        const ta = document.getElementById('p-content');
-        ta.value += `\n<p style="margin:12px 0;"><a href="${e.target.result}" download="${file.name}" style="display:inline-block;background:#0b3c6d;color:#fff;padding:10px 18px;border-radius:5px;font-weight:bold;">📥 ${file.name} डाउनलोड करें</a></p>\n`;
-        alert('✅ फ़ाइल डाउनलोड बटन जुड़ गया है! अब नीचे "पेज सेव करें" दबाएं।');
+        document.getElementById('p-content').value += `\n<p style="margin:12px 0;"><a href="${e.target.result}" download="${file.name}" style="display:inline-block;background:#0b3c6d;color:#fff;padding:10px 18px;border-radius:5px;font-weight:bold;">📥 ${file.name} डाउनलोड करें</a></p>\n`;
+        alert('✅ PDF डाउनलोड बटन जुड़ गया है! अब "पेज सेव करें" दबाएं।');
         input.value = '';
       };
       reader.readAsDataURL(file);
     }
 
-    // CMS Custom Link Button Helper
     function insertCustomLink() {
       const url = document.getElementById('p-ext-url').value.trim();
       if (!url) return alert('कृपया पहले लिंक URL पेस्ट करें!');
       const label = prompt('बटन पर क्या नाम लिखना है?', '🔗 यहाँ क्लिक करें / खोलें') || '🔗 यहाँ क्लिक करें';
-      const ta = document.getElementById('p-content');
-      ta.value += `\n<p style="margin:12px 0;"><a href="${url}" target="_blank" style="display:inline-block;background:#d9531e;color:#fff;padding:10px 18px;border-radius:5px;font-weight:bold;">${label}</a></p>\n`;
+      document.getElementById('p-content').value += `\n<p style="margin:12px 0;"><a href="${url}" target="_blank" style="display:inline-block;background:#d9531e;color:#fff;padding:10px 18px;border-radius:5px;font-weight:bold;">${label}</a></p>\n`;
       document.getElementById('p-ext-url').value = '';
-      alert('✅ लिंक बटन जुड़ गया है! अब नीचे "पेज सेव करें" दबाएं।');
+      alert('✅ लिंक बटन जुड़ गया है! अब "पेज सेव करें" दबाएं।');
     }
 
     async function loadAll() {
@@ -602,9 +718,103 @@
               🔄 Reset Test
             </button>
           </td>
-          <td><button class="btn btn-sm btn-danger" onclick="delCand(${c.id})">हटाएं</button></td>
+          <td>
+            <button class="btn btn-sm" style="background:#0284c7;" onclick="openEditModal(${c.id})">✏️ Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="delCand(${c.id})">हटाएं</button>
+          </td>
         </tr>
       `).join('');
+    }
+
+    // --- STUDENT PROFILE & SCORE EDIT MODAL FUNCTIONS ---
+    function openEditModal(id) {
+      const c = (data.candidates || []).find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('ec-id').value = c.id;
+      document.getElementById('ec-reg-title').textContent = c.reg_no;
+      document.getElementById('ec-post_name').value = c.post_name || 'VETRI TABLATE YOJNA FOR CLASS 9';
+      document.getElementById('ec-full_name').value = c.full_name || '';
+      document.getElementById('ec-father_name').value = c.father_name || '';
+      document.getElementById('ec-mother_name').value = c.mother_name || '';
+      document.getElementById('ec-dob').value = c.dob || '';
+      document.getElementById('ec-gender').value = c.gender || 'Male';
+      document.getElementById('ec-category').value = c.category || 'UR';
+      document.getElementById('ec-mobile').value = c.mobile || '';
+      document.getElementById('ec-email').value = c.email || '';
+      document.getElementById('ec-aadhaar').value = c.aadhaar || '';
+      document.getElementById('ec-qualification').value = c.qualification || '';
+      document.getElementById('ec-board_univ').value = c.board_univ || '';
+      document.getElementById('ec-fee_amount').value = c.fee_amount ?? 0;
+      document.getElementById('ec-payment_status').value = c.payment_status || 'PENDING';
+      document.getElementById('ec-txnid').value = c.txnid || '';
+      document.getElementById('ec-state').value = c.state || 'उत्तर प्रदेश';
+      document.getElementById('ec-district').value = c.district || '';
+      document.getElementById('ec-pincode').value = c.pincode || '';
+      document.getElementById('ec-address').value = c.address || '';
+      document.getElementById('ec-exam_status').value = c.exam_status || 'PENDING';
+      document.getElementById('ec-exam_score').value = c.exam_score ?? 0;
+      document.getElementById('ec-result_published').value = String(c.result_published ? 1 : 0);
+
+      syncQuestionsFromScore();
+      document.getElementById('edit-cand-modal').style.display = 'flex';
+    }
+
+    function syncQuestionsFromScore() {
+      const score = Number(document.getElementById('ec-exam_score').value || 0);
+      const totalQs = (data.questions || []).length;
+      const marksPerQ = totalQs > 0 ? (Number(data.questions[0].marks) || 1) : 1;
+      const correctQs = totalQs > 0 ? Math.min(totalQs, Math.max(0, Math.round(score / marksPerQ))) : Math.max(0, Math.round(score));
+
+      document.getElementById('ec-correct_q').value = correctQs;
+      document.getElementById('ec-score-hint').textContent = totalQs > 0
+        ? `ℹ️ वर्तमान में प्रश्न बैंक में कुल ${totalQs} प्रश्न हैं (${marksPerQ} अंक/प्रश्न)। स्कोर ${score} करने पर छात्र के ${correctQs} प्रश्न सही माने जाएंगे।`
+        : `ℹ️ स्कोर ${score} के अनुसार छात्र के ${correctQs} प्रश्न सही दर्ज होंगे।`;
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-cand-modal').style.display = 'none';
+    }
+
+    async function saveCandidateEdit() {
+      const payload = {
+        id: Number(document.getElementById('ec-id').value),
+        post_name: document.getElementById('ec-post_name').value,
+        full_name: document.getElementById('ec-full_name').value.trim(),
+        father_name: document.getElementById('ec-father_name').value.trim(),
+        mother_name: document.getElementById('ec-mother_name').value.trim(),
+        dob: document.getElementById('ec-dob').value,
+        gender: document.getElementById('ec-gender').value,
+        category: document.getElementById('ec-category').value,
+        mobile: document.getElementById('ec-mobile').value.trim(),
+        email: document.getElementById('ec-email').value.trim(),
+        aadhaar: document.getElementById('ec-aadhaar').value.trim(),
+        qualification: document.getElementById('ec-qualification').value.trim(),
+        board_univ: document.getElementById('ec-board_univ').value.trim(),
+        fee_amount: Number(document.getElementById('ec-fee_amount').value || 0),
+        payment_status: document.getElementById('ec-payment_status').value,
+        txnid: document.getElementById('ec-txnid').value.trim(),
+        state: document.getElementById('ec-state').value.trim(),
+        district: document.getElementById('ec-district').value.trim(),
+        pincode: document.getElementById('ec-pincode').value.trim(),
+        address: document.getElementById('ec-address').value.trim(),
+        exam_status: document.getElementById('ec-exam_status').value,
+        exam_score: Number(document.getElementById('ec-exam_score').value || 0),
+        result_published: Number(document.getElementById('ec-result_published').value || 0)
+      };
+
+      const res = await fetch('/api/admin/candidate/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      if (res.ok && out.success) {
+        alert(`✅ छात्र प्रोफ़ाइल व स्कोर सफलतापूर्वक अपडेट हो गया!\nस्कोर: ${out.score} (ऑटो सही प्रश्न: ${out.auto_correct_questions})`);
+        closeEditModal();
+        loadAll();
+      } else {
+        alert('❌ Error: ' + (out.error || 'Update failed'));
+      }
     }
 
     function exportCandidatesCSV() {
@@ -821,7 +1031,6 @@
       const p = (data.pages || []).find(x => x.slug === slug);
       document.getElementById('p-title').value = p ? p.title : '';
       let rawContent = p ? p.content : '';
-      // Extract redirect link if stored
       const match = rawContent.match(/^<!--REDIRECT:(.*?)-->\n?/);
       if (match) {
         document.getElementById('p-redirect-link').value = match[1];
