@@ -243,23 +243,21 @@
         </table>
       </div>
 
-      <!-- TAB 4: MULTIPLE TESTS & MS WORD (.docx) UPLOAD -->
+      <!-- TAB 4: COMBINED EXAM GROUPS (9 & 10, 11 & 12) & MS WORD (.docx) UPLOAD -->
       <div id="t-exam" class="panel">
-        <h3>📝 योजना के अनुसार Multiple Tests बनाएं व नाम Edit करें</h3>
+        <h3>📝 योजना के अनुसार Tests बनाएं व नाम Edit करें (9 & 10 का एक, 11 & 12 का एक)</h3>
         <div class="box-card">
           <div class="form-grid">
-            <div><label>Test का नाम</label><input id="new-test-name" placeholder="जैसे: Class 9 Mock Test 1"></div>
+            <div><label>Test का नाम</label><input id="new-test-name" placeholder="जैसे: VETRI Class 9 & 10 Exam"></div>
             <div>
               <label>योजना चुनें</label>
               <select id="new-test-yojna">
-                <option value="VETRI TABLATE YOJNA FOR CLASS 9">VETRI TABLATE YOJNA FOR CLASS 9</option>
-                <option value="VETRI TABLATE YOJNA FOR CLASS 10">VETRI TABLATE YOJNA FOR CLASS 10</option>
-                <option value="VETRI LAPTOP YOJNA FOR CLASS 11">VETRI LAPTOP YOJNA FOR CLASS 11</option>
-                <option value="VETRI LAPTOP YOJNA FOR CLASS 12">VETRI LAPTOP YOJNA FOR CLASS 12</option>
+                <option value="VETRI TABLATE YOJNA (CLASS 9 & 10)">VETRI TABLATE YOJNA (CLASS 9 & 10)</option>
+                <option value="VETRI LAPTOP YOJNA (CLASS 11 & 12)">VETRI LAPTOP YOJNA (CLASS 11 & 12)</option>
                 <option value="ALL">ALL (सभी योजनाओं के लिए)</option>
               </select>
             </div>
-            <div><label>समय (Minutes)</label><input type="number" id="new-test-dur" value="30"></div>
+            <div><label>समय (Minutes)</label><input type="number" id="new-test-dur" value="90"></div>
           </div>
           <button class="btn btn-green" onclick="createTest()">➕ नया टेस्ट बनाएं</button>
           <table>
@@ -754,7 +752,12 @@
       const t = (data.tests || []).find(x => x.id === id); if (!t) return;
       const newName = prompt('नया Test Name:', t.test_name); if (!newName) return;
       const newDur = prompt('समय (Min):', t.duration_min) || t.duration_min;
-      await fetch('/api/admin/tests/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ id, test_name: newName, yojna: t.yojna, duration_min: newDur }) });
+      const newYojna = prompt('योजना ग्रुप चुनें:\n1 = VETRI TABLATE YOJNA (CLASS 9 & 10)\n2 = VETRI LAPTOP YOJNA (CLASS 11 & 12)\n3 = ALL', t.yojna.includes('11') ? '2' : (t.yojna === 'ALL' ? '3' : '1'));
+      let yojnaVal = t.yojna;
+      if (newYojna === '1') yojnaVal = 'VETRI TABLATE YOJNA (CLASS 9 & 10)';
+      else if (newYojna === '2') yojnaVal = 'VETRI LAPTOP YOJNA (CLASS 11 & 12)';
+      else if (newYojna === '3') yojnaVal = 'ALL';
+      await fetch('/api/admin/tests/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ id, test_name: newName, yojna: yojnaVal, duration_min: newDur }) });
       loadAll();
     }
 
