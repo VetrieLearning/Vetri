@@ -60,7 +60,6 @@
     .word-box { background: #eff6ff; border: 2px dashed #2563eb; padding: 15px; border-radius: 8px; margin-bottom: 18px; }
     .cms-tools { background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 12px; }
 
-    /* EDIT STUDENT PROFILE & SCORE MODAL */
     .modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
       z-index: 9999; align-items: center; justify-content: center; padding: 15px;
@@ -243,7 +242,7 @@
         </table>
       </div>
 
-      <!-- TAB 4: COMBINED EXAM GROUPS (9 & 10, 11 & 12) & MS WORD (.docx) UPLOAD -->
+      <!-- TAB 4: COMBINED EXAM GROUPS & MS WORD (.docx) UPLOAD & QUESTION EDIT -->
       <div id="t-exam" class="panel">
         <h3>📝 योजना के अनुसार Tests बनाएं व नाम Edit करें (9 & 10 का एक, 11 & 12 का एक)</h3>
         <div class="box-card">
@@ -276,7 +275,7 @@
         </div>
 
         <div class="box-card">
-          <h4>या एक-एक करके प्रश्न जोड़ें</h4>
+          <h4>या एक-एक करके प्रश्न जोड़ें (ऊपर चयनित टेस्ट के नाम में सेव होगा)</h4>
           <label>प्रश्न</label><textarea id="q-text" rows="2"></textarea>
           <div class="form-grid">
             <div><label>विकल्प A</label><input id="q-a"></div>
@@ -284,7 +283,7 @@
             <div><label>विकल्प C</label><input id="q-c"></div>
             <div><label>विकल्प D</label><input id="q-d"></div>
             <div><label>सही उत्तर</label><select id="q-ans"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>
-            <div><label>Marks</label><input type="number" id="q-marks" value="2"></div>
+            <div><label>Marks</label><input type="number" step="0.25" id="q-marks" value="2"></div>
             <div><label>Negative Marks</label><input type="number" step="0.25" id="q-neg" value="0.5"></div>
           </div>
           <button class="btn" onclick="addQuestion()">➕ प्रश्न जोड़ें</button>
@@ -383,13 +382,7 @@
         <table>
           <thead>
             <tr>
-              <th>Rank (रैंक)</th>
-              <th>Reg No</th>
-              <th>अभ्यर्थी का नाम</th>
-              <th>योजना / कक्षा</th>
-              <th>Exam Status</th>
-              <th>Score (अंक)</th>
-              <th>रिजल्ट स्थिति (Single Control)</th>
+              <th>Rank (रैंक)</th><th>Reg No</th><th>अभ्यर्थी का नाम</th><th>योजना / कक्षा</th><th>Exam Status</th><th>Score (अंक)</th><th>रिजल्ट स्थिति (Single Control)</th>
             </tr>
           </thead>
           <tbody id="rank-list"></tbody>
@@ -454,6 +447,42 @@
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
         <button class="btn" style="background:#64748b;" onclick="closeEditModal()">रद्द करें</button>
         <button class="btn btn-green" onclick="saveCandidateEdit()">💾 सभी बदलाव सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT QUESTION MODAL -->
+  <div id="edit-q-modal" class="modal-overlay">
+    <div class="modal-card" style="max-width:650px;">
+      <div class="modal-header">
+        <h3 style="margin:0;color:#0b3c6d;">✏️ प्रश्न एडिट करें</h3>
+        <button class="btn btn-sm btn-danger" onclick="document.getElementById('edit-q-modal').style.display='none'">✖ बंद करें</button>
+      </div>
+      <input type="hidden" id="eq-id">
+      <label>किस टेस्ट में सेव करना है (Test / Yojana)</label>
+      <select id="eq-test_id"></select>
+      <label>प्रश्न (Question)</label>
+      <textarea id="eq-text" rows="2"></textarea>
+      <div class="form-grid">
+        <div><label>विकल्प A</label><input id="eq-a"></div>
+        <div><label>विकल्प B</label><input id="eq-b"></div>
+        <div><label>विकल्प C</label><input id="eq-c"></div>
+        <div><label>विकल्प D</label><input id="eq-d"></div>
+        <div>
+          <label>सही उत्तर</label>
+          <select id="eq-ans">
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+        </div>
+        <div><label>Marks</label><input type="number" step="0.25" id="eq-marks"></div>
+        <div><label>Negative Marks</label><input type="number" step="0.25" id="eq-neg"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+        <button class="btn" style="background:#64748b;" onclick="document.getElementById('edit-q-modal').style.display='none'">रद्द करें</button>
+        <button class="btn btn-green" onclick="saveQuestionEdit()">💾 प्रश्न सेव करें</button>
       </div>
     </div>
   </div>
@@ -737,9 +766,64 @@
       const tid = Number(document.getElementById('upload-test-id').value || 0);
       const list = (data.questions || []).filter(q => tid === 0 || Number(q.test_id) === tid);
       document.getElementById('q-list').innerHTML = list.map((q, i) => `
-        <tr><td>${i + 1}</td><td>${q.question_text}</td><td><b>${q.correct_opt}</b></td><td>+${q.marks} / -${q.negative_marks}</td>
-        <td><button class="btn btn-sm btn-danger" onclick="delQ(${q.id})">हटाएं</button></td></tr>
+        <tr>
+          <td>${i + 1}</td>
+          <td>${q.question_text}</td>
+          <td><b>${q.correct_opt}</b></td>
+          <td>+${q.marks} / -${q.negative_marks}</td>
+          <td>
+            <button class="btn btn-sm" style="background:#0284c7;" onclick="openEditQ(${q.id})">✏️ Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="delQ(${q.id})">हटाएं</button>
+          </td>
+        </tr>
       `).join('') || `<tr><td colspan="5" style="text-align:center;">कोई प्रश्न नहीं है।</td></tr>`;
+    }
+
+    function openEditQ(id) {
+      const q = (data.questions || []).find(x => x.id === id);
+      if (!q) return;
+      const sel = document.getElementById('eq-test_id');
+      sel.innerHTML = `<option value="0">-- All / General Questions --</option>` +
+        (data.tests || []).map(t => `<option value="${t.id}">${t.test_name} (${t.yojna})</option>`).join('');
+      document.getElementById('eq-id').value = q.id;
+      sel.value = String(q.test_id || 0);
+      document.getElementById('eq-text').value = q.question_text || '';
+      document.getElementById('eq-a').value = q.opt_a || '';
+      document.getElementById('eq-b').value = q.opt_b || '';
+      document.getElementById('eq-c').value = q.opt_c || '';
+      document.getElementById('eq-d').value = q.opt_d || '';
+      document.getElementById('eq-ans').value = (q.correct_opt || 'A').toUpperCase();
+      document.getElementById('eq-marks').value = q.marks ?? 2;
+      document.getElementById('eq-neg').value = q.negative_marks ?? 0.5;
+      document.getElementById('edit-q-modal').style.display = 'flex';
+    }
+
+    async function saveQuestionEdit() {
+      const payload = {
+        id: Number(document.getElementById('eq-id').value),
+        test_id: Number(document.getElementById('eq-test_id').value || 0),
+        question_text: document.getElementById('eq-text').value.trim(),
+        opt_a: document.getElementById('eq-a').value.trim(),
+        opt_b: document.getElementById('eq-b').value.trim(),
+        opt_c: document.getElementById('eq-c').value.trim(),
+        opt_d: document.getElementById('eq-d').value.trim(),
+        correct_opt: document.getElementById('eq-ans').value,
+        marks: Number(document.getElementById('eq-marks').value ?? 2),
+        negative_marks: Number(document.getElementById('eq-neg').value ?? 0.5)
+      };
+      if (!payload.question_text) return alert('प्रश्न लिखें!');
+      const res = await fetch('/api/admin/questions/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        alert('✅ प्रश्न सफलतापूर्वक अपडेट व सेव हो गया!');
+        document.getElementById('edit-q-modal').style.display = 'none';
+        loadAll();
+      } else {
+        alert('❌ प्रश्न सेव करने में त्रुटि आई।');
+      }
     }
 
     async function createTest() {
