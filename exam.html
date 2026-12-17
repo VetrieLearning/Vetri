@@ -9,24 +9,14 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f1f5f9; color: #0f172a; user-select: none; overflow-x: hidden; }
-
-    /* Top TCS Header */
     .tcs-header { background: #1e293b; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
     .timer-box { background: #dc2626; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 16px; }
-
-    /* Live Warning Banner */
     #live-warning-banner {
       display: none; position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
       background: #dc2626; color: #fff; padding: 11px 24px; border-radius: 6px;
-      font-weight: 700; font-size: 14.5px; z-index: 9998; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
-      border: 2px solid #fca5a5;
+      font-weight: 700; font-size: 14.5px; z-index: 9998; box-shadow: 0 6px 20px rgba(0,0,0,0.45); border: 2px solid #fca5a5;
     }
-
-    /* STEP 1: MAHATVAPURNA NIRDESH SCREEN */
-    #instruction-screen {
-      max-width: 980px; margin: 20px auto; background: #fff; border: 1px solid #cbd5e1;
-      padding: 25px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
-    }
+    #instruction-screen { max-width: 980px; margin: 20px auto; background: #fff; border: 1px solid #cbd5e1; padding: 25px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
     .inst-banner { background: #0056b3; color: #fff; padding: 12px 16px; font-size: 18px; font-weight: 700; margin-bottom: 16px; border-radius: 4px; }
     .inst-list { margin-left: 22px; line-height: 1.8; font-size: 14px; color: #1e293b; }
     .legend-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
@@ -39,8 +29,6 @@
     .decl-box { background: #fef3c7; border: 1px solid #f59e0b; padding: 14px; margin-top: 16px; border-radius: 4px; font-size: 14px; }
     .btn-begin { background: #0284c7; color: #fff; border: none; padding: 12px 26px; font-size: 15px; font-weight: 700; border-radius: 4px; cursor: pointer; margin-top: 15px; }
     .btn-begin:disabled { background: #94a3b8; cursor: not-allowed; }
-
-    /* STEP 2: TCS iON CBT INTERFACE */
     #exam-area { display: none; height: calc(100vh - 50px); flex-direction: row; }
     .left-panel { width: 76%; display: flex; flex-direction: column; background: #fff; border-right: 2px solid #94a3b8; }
     .q-topbar { background: #e2e8f0; padding: 10px 20px; display: flex; justify-content: space-between; font-weight: 700; border-bottom: 1px solid #cbd5e1; font-size: 14px; }
@@ -48,8 +36,6 @@
     .opt-label { display: block; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 10px; cursor: pointer; font-size: 15px; }
     .opt-label:hover { background: #f0f9ff; border-color: #0284c7; }
     .q-footer { background: #f8fafc; padding: 12px 20px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-
-    /* Right Panel: Camera + Candidate + TCS Palette */
     .right-panel { width: 24%; background: #e0f2fe; display: flex; flex-direction: column; }
     .cam-box { background: #0f172a; padding: 8px; text-align: center; position: relative; }
     video { width: 100%; height: 145px; object-fit: cover; display: block; border-radius: 4px; background: #000; transform: scaleX(-1); border: 2px solid #22c55e; }
@@ -66,100 +52,62 @@
     .p-btn.marked { background: #7c3aed; color: #fff; border-color: #7c3aed; border-radius: 50%; }
     .p-btn.current { outline: 2px solid #0f172a; }
     .submit-box { padding: 10px; background: #bae6fd; border-top: 1px solid #7dd3fc; }
-
-    /* TCS Action Buttons */
     .btn { border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 13px; }
     .btn-save { background: #16a34a; color: #fff; }
     .btn-review { background: #7c3aed; color: #fff; }
     .btn-clear { background: #fff; color: #1e293b; border: 1px solid #64748b; }
     .btn-prev { background: #475569; color: #fff; }
     .btn-submit { background: #0284c7; color: #fff; width: 100%; font-size: 15px; padding: 11px; }
-
-    /* DARK RED TEST LOCKED POPUP MODAL */
-    #lock-modal {
-      display: none; position: fixed; inset: 0; background: rgba(10, 15, 28, 0.92);
-      backdrop-filter: blur(4px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;
-    }
-    .lock-card {
-      background: #1f242d; max-width: 540px; width: 100%; border-radius: 12px;
-      border: 2px solid #ef4444; padding: 34px 28px; text-align: center;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85); animation: popIn 0.25s ease-out;
-    }
-    @keyframes popIn {
-      from { transform: scale(0.9); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    .lock-icon {
-      width: 58px; height: 58px; margin: 0 auto 14px; background: rgba(239, 68, 68, 0.15);
-      border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px;
-    }
+    #lock-modal { display: none; position: fixed; inset: 0; background: rgba(10, 15, 28, 0.92); backdrop-filter: blur(4px); z-index: 99999; align-items: center; justify-content: center; padding: 20px; }
+    .lock-card { background: #1f242d; max-width: 540px; width: 100%; border-radius: 12px; border: 2px solid #ef4444; padding: 34px 28px; text-align: center; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85); }
+    .lock-icon { width: 58px; height: 58px; margin: 0 auto 14px; background: rgba(239, 68, 68, 0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; }
     .lock-title { color: #ff2e55; font-size: 26px; font-weight: 800; line-height: 1.35; margin-bottom: 14px; }
     .lock-reason { color: #f1f5f9; font-size: 15.5px; line-height: 1.6; margin-bottom: 16px; }
     .lock-subnote { color: #facc15; font-size: 14px; font-weight: 600; line-height: 1.5; margin-bottom: 24px; }
-    .btn-submit-locked {
-      background: #e11d48; color: #fff; border: none; width: 100%; padding: 14px 20px;
-      font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer;
-      box-shadow: 0 4px 15px rgba(225, 29, 72, 0.45);
-    }
-    .btn-submit-locked:hover { background: #be123c; }
-
-    @media (max-width: 850px) {
-      #exam-area { flex-direction: column; height: auto; }
-      .left-panel, .right-panel { width: 100%; }
-    }
+    .btn-submit-locked { background: #e11d48; color: #fff; border: none; width: 100%; padding: 14px 20px; font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+    @media (max-width: 850px) { #exam-area { flex-direction: column; height: auto; } .left-panel, .right-panel { width: 100%; } }
   </style>
 </head>
 <body>
-
-  <!-- Top TCS Header -->
   <div class="tcs-header">
     <div><strong id="ex-title">VETRI e-Learning — ऑनलाइन परीक्षा (AI Proctored CBT)</strong></div>
     <div class="timer-box">⏱️ Time Left: <span id="timer">30:00</span></div>
   </div>
-
-  <!-- Live Warning Banner -->
   <div id="live-warning-banner"></div>
 
-  <!-- STEP 1: MAHATVAPURNA NIRDESH -->
   <div id="instruction-screen">
     <div class="inst-banner">महत्वपूर्ण निर्देश (Important Instructions) — कृपया ध्यानपूर्वक पढ़ें</div>
     <ol class="inst-list">
       <li>परीक्षा की कुल अवधि स्क्रीन के दाईं ओर शीर्ष पर उल्टी गिनती (Countdown Timer) के रूप में दिखाई देगी।</li>
-      <li><strong>सख्त AI Proctoring नियम (अति महत्वपूर्ण — उल्लंघन पर तुरंत TEST LOCK):</strong>
+      <li><strong>सख्त AI Proctoring नियम (उल्लंघन पर तुरंत TEST LOCK):</strong>
         <ul style="margin-left:20px; margin-top:4px;">
-          <li>परीक्षा के दौरान कैमरे के सामने आपका <strong>पूरा चेहरा (Full Face)</strong> स्पष्ट रूप से दिखाई देना अनिवार्य है। यदि चेहरा गायब होता है या <strong>आधा चेहरा (Half Face)</strong> दिखता है, तो <strong>5 सेकंड में टेस्ट LOCK</strong> कर दिया जाएगा।</li>
-          <li>यदि परीक्षा के दौरान <strong>कैमरे के सामने मोबाइल फोन या इलेक्ट्रॉनिक डिवाइस</strong> दिखाई देता है, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
-          <li>यदि आप परीक्षा के दौरान <strong>ब्राउज़र को Minimize करते हैं, Tab बदलते हैं या दूसरी विंडो खोलते हैं</strong>, तो आपका टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
-          <li>3 बार से अधिक बातचीत या तेज़ शोर पाए जाने पर भी टेस्ट लॉक हो जाएगा।</li>
+          <li>कैमरे के सामने आपका <strong>पूरा चेहरा (Full Face)</strong> स्पष्ट रूप से दिखाई देना अनिवार्य है। चेहरा गायब होने या ढकने पर <strong>5 सेकंड में टेस्ट LOCK</strong> हो जाएगा।</li>
+          <li>मोबाइल फोन या इलेक्ट्रॉनिक डिवाइस दिखने पर टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
+          <li>ब्राउज़र को Minimize करने, Tab बदलने या दूसरी विंडो खोलने पर टेस्ट तुरंत <strong>LOCK</strong> हो जाएगा।</li>
+          <li>3 बार से अधिक आवाज़/शोर पाए जाने पर भी टेस्ट लॉक हो जाएगा।</li>
         </ul>
       </li>
-      <li>दाईं ओर स्थित <strong>Question Palette</strong> प्रत्येक प्रश्न की स्थिति को निम्नलिखित चिह्नों द्वारा दर्शाता है:</li>
     </ol>
-
     <table class="legend-table">
       <tr>
-        <td><span class="badge b-not-visited">1</span> आप अभी तक प्रश्न पर नहीं गए हैं (Not Visited)।</td>
-        <td><span class="badge b-not-answered">2</span> आपने प्रश्न का उत्तर नहीं दिया है (Not Answered)।</td>
+        <td><span class="badge b-not-visited">1</span> Not Visited</td>
+        <td><span class="badge b-not-answered">2</span> Not Answered</td>
       </tr>
       <tr>
-        <td><span class="badge b-answered">3</span> आपने प्रश्न का उत्तर दे दिया है (Answered)।</td>
-        <td><span class="badge b-marked">4</span> पुनर्विचार के लिए चिह्नित (Marked for Review)।</td>
+        <td><span class="badge b-answered">3</span> Answered</td>
+        <td><span class="badge b-marked">4</span> Marked for Review</td>
       </tr>
     </table>
-
     <div class="decl-box">
       <label style="cursor:pointer;">
         <input type="checkbox" id="agree-check" onchange="document.getElementById('begin-btn').disabled = !this.checked;">
-        <strong>घोषणा:</strong> मैंने सभी महत्वपूर्ण निर्देश एवं AI कैमरा निगरानी के नियम पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए सहमत हूँ।
+        <strong>घोषणा:</strong> मैंने सभी महत्वपूर्ण निर्देश एवं AI कैमरा निगरानी के नियम पढ़ और समझ लिए हैं।
       </label>
     </div>
-
     <button id="begin-btn" class="btn-begin" disabled onclick="beginExamAfterInstructions()">I am ready to begin (परीक्षा शुरू करें)</button>
   </div>
 
-  <!-- STEP 2: TCS iON CBT EXAM INTERFACE -->
   <div id="exam-area">
-    <!-- Left Question Panel -->
     <div class="left-panel">
       <div class="q-topbar">
         <span>Question No. <span id="q-num">1</span> / <span id="q-total">0</span></span>
@@ -180,69 +128,52 @@
         </div>
       </div>
     </div>
-
-    <!-- Right Webcam + Palette Panel -->
     <div class="right-panel">
       <div class="cam-box">
         <video id="cam" autoplay muted playsinline></video>
         <div class="proctor-status" id="proctor-msg">🟢 AI कैमरा व माइक निगरानी सक्रिय</div>
       </div>
-
-      <div class="cand-card">
-        <strong id="ex-cand">अभ्यर्थी लोड हो रहा है...</strong>
-      </div>
-
+      <div class="cand-card"><strong id="ex-cand">अभ्यर्थी लोड हो रहा है...</strong></div>
       <div class="palette-legend">
         <div><span class="badge b-answered" id="cnt-ans">0</span> Answered</div>
         <div><span class="badge b-not-answered" id="cnt-notans">0</span> Not Answered</div>
         <div><span class="badge b-not-visited" id="cnt-notvis">0</span> Not Visited</div>
         <div><span class="badge b-marked" id="cnt-mark">0</span> Marked</div>
       </div>
-
       <div class="palette-title">Question Palette</div>
       <div class="palette" id="palette"></div>
-
       <div class="submit-box">
         <button class="btn btn-submit" onclick="finishExam('COMPLETED', 'Submitted by Candidate')">✅ Submit Exam</button>
       </div>
     </div>
   </div>
 
-  <!-- DARK RED TEST LOCKED POPUP MODAL -->
   <div id="lock-modal">
     <div class="lock-card">
       <div class="lock-icon">🔒</div>
       <div class="lock-title">आपका टेस्ट लॉक (TEST LOCKED) कर दिया गया है!</div>
-      <div class="lock-reason" id="lock-reason-text">
-        चेहरा न दिखने या आधा चेहरा (Half Face) दिखने के कारण आपका Exam Lock कर दिया गया है।
-      </div>
-      <div class="lock-subnote">
-        अब आप आगे कोई प्रश्न हल नहीं कर सकते। कृपया नीचे बटन दबाकर अपना पेपर सबमिट करें।
-      </div>
-      <button class="btn-submit-locked" onclick="redirectAfterLock()">
-        🚀 परीक्षा सबमिट करें (Submit Locked Test)
-      </button>
+      <div class="lock-reason" id="lock-reason-text"></div>
+      <div class="lock-subnote">अब आप आगे कोई प्रश्न हल नहीं कर सकते। कृपया नीचे बटन दबाकर अपना पेपर सबमिट करें।</div>
+      <button class="btn-submit-locked" onclick="redirectAfterLock()">🚀 परीक्षा सबमिट करें (Submit Locked Test)</button>
     </div>
   </div>
 
   <script>
     const qsParams = new URLSearchParams(location.search);
     const reg_no = qsParams.get('reg'), dob = qsParams.get('dob');
+    const test_id = Number(qsParams.get('test_id') || 0);
     let questions = [], answers = {}, qStatus = {}, idx = 0, timeLeft = 1800;
     let examStarted = false, isLockedOrSubmitted = false;
-    let faceMissingSec = 0, noiseStrikes = 0, noiseCooldown = false;
-    let cocoModel = null;
+    let faceMissingSec = 0, noiseStrikes = 0, noiseCooldown = false, cocoModel = null;
 
     async function initPortal() {
       if (!reg_no || !dob) { alert('अमान्य एक्सेस!'); location.href = '/login.html'; return; }
       const res = await fetch('/api/exam/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no, dob })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no, dob, test_id })
       });
       const d = await res.json();
       if (!res.ok) { alert(d.error || 'परीक्षा उपलब्ध नहीं है या पहले से LOCKED है।'); location.href = '/login.html'; return; }
-
       questions = d.questions || [];
       questions.forEach(q => { qStatus[q.id] = 'not_visited'; });
       timeLeft = (d.duration || 30) * 60;
@@ -252,297 +183,130 @@
     }
 
     async function beginExamAfterInstructions() {
-      if (!questions.length) { alert('प्रश्न लोड नहीं हुए हैं, कृपया पुनः प्रयास करें।'); return; }
+      if (!questions.length) { alert('प्रश्न लोड नहीं हुए हैं!'); return; }
       const btn = document.getElementById('begin-btn');
-      btn.disabled = true;
-      btn.textContent = '🔄 AI कैमरा मॉडल लोड हो रहा है, कृपया प्रतीक्षा करें...';
-
+      btn.disabled = true; btn.textContent = '🔄 AI कैमरा मॉडल लोड हो रहा है...';
       const ok = await initProctoring();
-      if (!ok) {
-        btn.disabled = false;
-        btn.textContent = 'I am ready to begin (परीक्षा शुरू करें)';
-        return;
-      }
-
+      if (!ok) { btn.disabled = false; btn.textContent = 'I am ready to begin (परीक्षा शुरू करें)'; return; }
       examStarted = true;
       document.getElementById('instruction-screen').style.display = 'none';
       document.getElementById('exam-area').style.display = 'flex';
-      setupBrowserMinimizeDetection();
+      document.addEventListener('visibilitychange', () => { if (examStarted && !isLockedOrSubmitted && document.hidden) lockExamNow('टैब बदलने के कारण Exam Lock कर दिया गया।'); });
+      window.addEventListener('blur', () => { if (examStarted && !isLockedOrSubmitted) lockExamNow('ब्राउज़र विंडो से बाहर जाने के कारण Exam Lock कर दिया गया।'); });
       renderQ();
       setInterval(tickTimer, 1000);
     }
 
-    // RULE: Browser Minimize / Tab Switch / Window Blur -> Immediate Test Lock
-    function setupBrowserMinimizeDetection() {
-      document.addEventListener('visibilitychange', () => {
-        if (examStarted && !isLockedOrSubmitted && document.hidden) {
-          lockExamNow('परीक्षा के दौरान ब्राउज़र Minimize करने या Tab बदलने के कारण आपका Exam Lock कर दिया गया है।');
-        }
-      });
-
-      window.addEventListener('blur', () => {
-        if (examStarted && !isLockedOrSubmitted) {
-          lockExamNow('परीक्षा के दौरान ब्राउज़र विंडो से बाहर जाने (Minimize / Switch) के कारण आपका Exam Lock कर दिया गया है।');
-        }
-      });
-    }
-
-    // Full Face Check (Ensures face is centered & complete, not half/cropped at edges)
-    function isFullFaceInsideFrame(box, videoW, videoH) {
-      if (!box || !videoW || !videoH) return false;
+    function isFullFaceInsideFrame(box, vw, vh) {
+      if (!box || !vw || !vh) return false;
       const [x, y, w, h] = box;
-      const marginX = videoW * 0.03;
-      const marginY = videoH * 0.03;
-      const notCutAtEdges = x > marginX && y > marginY && (x + w) < (videoW - marginX) && (y + h) < (videoH - marginY);
-      const properSize = (w >= videoW * 0.14) && (h >= videoH * 0.18);
-      return notCutAtEdges && properSize;
+      return x > vw * 0.03 && y > vh * 0.03 && (x + w) < vw * 0.97 && (y + h) < vh * 0.97 && w >= vw * 0.14 && h >= vh * 0.18;
     }
 
     async function initProctoring() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
         const video = document.getElementById('cam');
-        video.srcObject = stream;
-        await video.play();
-
+        video.srcObject = stream; await video.play();
         const statusEl = document.getElementById('proctor-msg');
-        statusEl.textContent = '🔄 AI Camera Model लोड हो रहा है...';
-        try {
-          // Full mobilenet_v2 model for high-accuracy mobile phone detection
-          cocoModel = await cocoSsd.load({ base: 'mobilenet_v2' });
-          statusEl.textContent = '🟢 AI कैमरा व माइक निगरानी सक्रिय';
-        } catch (e) {
-          try {
-            cocoModel = await cocoSsd.load();
-            statusEl.textContent = '🟢 AI कैमरा व माइक निगरानी सक्रिय';
-          } catch (e2) {
-            statusEl.textContent = '🟢 कैमरा व माइक निगरानी सक्रिय';
-          }
-        }
-
+        try { cocoModel = await cocoSsd.load({ base: 'mobilenet_v2' }); } catch (e) { try { cocoModel = await cocoSsd.load(); } catch (e2) {} }
         const detector = ('FaceDetector' in window) ? new FaceDetector({ fastMode: true }) : null;
-        // High-res offscreen canvas for accurate detection
-        const offCanvas = document.createElement('canvas');
-        const offCtx = offCanvas.getContext('2d');
+        const offCanvas = document.createElement('canvas'), offCtx = offCanvas.getContext('2d');
 
-        // Har 800ms mein Full Face (5s limit) + Mobile Phone check
         setInterval(async () => {
           if (!examStarted || isLockedOrSubmitted || video.readyState < 2) return;
-
-          const vw = video.videoWidth || 640;
-          const vh = video.videoHeight || 480;
-          offCanvas.width = vw;
-          offCanvas.height = vh;
-          offCtx.drawImage(video, 0, 0, vw, vh);
-
-          let fullFaceDetected = false;
-          let mobileDetected = false;
-          let personCount = 0;
-          let statusWarningReason = 'चेहरा नहीं दिख रहा या आधा चेहरा (Half Face) दिख रहा है!';
-
-          // 1. Check Mobile Phone / Electronic Device & Person via COCO-SSD
+          const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+          offCanvas.width = vw; offCanvas.height = vh; offCtx.drawImage(video, 0, 0, vw, vh);
+          let fullFaceDetected = false, mobileDetected = false;
           if (cocoModel) {
             try {
               const preds = await cocoModel.detect(offCanvas, 10, 0.22);
               preds.forEach(p => {
-                // Phone with back cover is often detected as cell phone, remote, or book
-                if (p.class === 'cell phone' && p.score >= 0.25) {
-                  mobileDetected = true;
-                }
-                if (p.class === 'remote' && p.score >= 0.35) {
-                  mobileDetected = true;
-                }
-                if (p.class === 'person' && p.score >= 0.45) {
-                  personCount++;
-                  const [px, py, pw, ph] = p.bbox;
-                  if (px > vw * 0.02 && (px + pw) < vw * 0.98 && py < vh * 0.55) {
-                    fullFaceDetected = true;
-                  }
-                }
+                if ((p.class === 'cell phone' && p.score >= 0.25) || (p.class === 'remote' && p.score >= 0.35)) mobileDetected = true;
+                if (p.class === 'person' && p.score >= 0.45) fullFaceDetected = true;
               });
             } catch (e) {}
           }
-
-          // 2. Precise Face Bounding Box check via Browser FaceDetector (catches when phone covers face!)
           if (detector) {
             try {
               const faces = await detector.detect(offCanvas);
-              if (faces.length > 0) {
-                const b = faces[0].boundingBox;
-                fullFaceDetected = isFullFaceInsideFrame([b.x, b.y, b.width, b.height], vw, vh);
-                if (!fullFaceDetected) {
-                  statusWarningReason = 'आधा चेहरा (Half Face) दिख रहा है! पूरा चेहरा कैमरे के बीच रखें।';
-                }
-              } else {
-                // Agar FaceDetector ko face nahi mila (jaise phone se chehra dhak gaya ho)
-                fullFaceDetected = false;
-                statusWarningReason = 'चेहरा ढका हुआ है या कैमरे के सामने नहीं है!';
-              }
+              fullFaceDetected = faces.length > 0 && isFullFaceInsideFrame([faces[0].boundingBox.x, faces[0].boundingBox.y, faces[0].boundingBox.width, faces[0].boundingBox.height], vw, vh);
             } catch (e) {}
           }
-
-          // RULE 1: Mobile Phone Detected -> Immediate Lock
-          if (mobileDetected) {
-            lockExamNow('कैमरे के सामने मोबाइल फोन (Mobile Phone) पाए जाने के कारण आपका Exam Lock कर दिया गया है।');
-            return;
-          }
-
-          // RULE 2: Face Missing, Covered by Object, or Half Face for 5 Seconds -> Lock
+          if (mobileDetected) { lockExamNow('कैमरे के सामने मोबाइल फोन पाए जाने के कारण Exam Lock कर दिया गया।'); return; }
           const warnBanner = document.getElementById('live-warning-banner');
           if (!fullFaceDetected) {
-            faceMissingSec++;
-            video.classList.add('cam-danger');
-            statusEl.className = 'proctor-status proctor-warn';
-            statusEl.textContent = `⚠️ पूरा चेहरा नहीं दिख रहा! (${faceMissingSec}/5s)`;
-            warnBanner.style.display = 'block';
-            warnBanner.textContent = `⚠️ चेतावनी: ${statusWarningReason} (${faceMissingSec} / 5 सेकंड में Exam Lock हो जाएगा!)`;
-
-            if (faceMissingSec >= 5) {
-              lockExamNow('चेहरा न दिखने, ढके होने या आधा चेहरा (Half Face) दिखने की 5 सेकंड की सीमा पूरी होने के कारण आपका Exam Lock कर दिया गया है।');
-            }
+            faceMissingSec++; video.classList.add('cam-danger');
+            statusEl.className = 'proctor-status proctor-warn'; statusEl.textContent = `⚠️ पूरा चेहरा नहीं दिख रहा! (${faceMissingSec}/5s)`;
+            warnBanner.style.display = 'block'; warnBanner.textContent = `⚠️ चेतावनी: पूरा चेहरा कैमरे के बीच रखें (${faceMissingSec}/5s में Lock!)`;
+            if (faceMissingSec >= 5) lockExamNow('चेहरा न दिखने के कारण Exam Lock कर दिया गया।');
           } else {
-            faceMissingSec = 0;
-            video.classList.remove('cam-danger');
-            warnBanner.style.display = 'none';
-            statusEl.className = 'proctor-status';
-            statusEl.textContent = `🟢 AI निगरानी: Full Face OK | Noise: ${noiseStrikes}/3`;
+            faceMissingSec = 0; video.classList.remove('cam-danger'); warnBanner.style.display = 'none';
+            statusEl.className = 'proctor-status'; statusEl.textContent = `🟢 AI निगरानी: Full Face OK | Noise: ${noiseStrikes}/3`;
           }
         }, 1000);
 
-        // Microphone Noise / Talking Detection (3 Strikes = Lock)
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const analyser = audioCtx.createAnalyser();
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)(), analyser = audioCtx.createAnalyser();
         audioCtx.createMediaStreamSource(stream).connect(analyser);
         const dataArr = new Uint8Array(analyser.frequencyBinCount);
-
         setInterval(() => {
           if (!examStarted || isLockedOrSubmitted || noiseCooldown) return;
           analyser.getByteFrequencyData(dataArr);
-          const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
-          if (avg > 58) {
-            noiseStrikes++;
-            noiseCooldown = true;
-            setTimeout(() => { noiseCooldown = false; }, 3500);
-            if (noiseStrikes >= 3) {
-              lockExamNow('3 बार आवाज़/बातचीत पाए जाने के कारण आपका Exam Lock कर दिया गया है।');
-            } else {
-              alert(`⚠️ चेतावनी (${noiseStrikes}/3): परीक्षा के दौरान बोलना या शोर करना वर्जित है!`);
-            }
+          if (dataArr.reduce((a, b) => a + b, 0) / dataArr.length > 58) {
+            noiseStrikes++; noiseCooldown = true; setTimeout(() => { noiseCooldown = false; }, 3500);
+            if (noiseStrikes >= 3) lockExamNow('3 बार आवाज़/बातचीत पाए जाने के कारण Exam Lock कर दिया गया।');
+            else alert(`⚠️ चेतावनी (${noiseStrikes}/3): बोलना या शोर करना वर्जित है!`);
           }
         }, 600);
-
         return true;
-      } catch (err) {
-        alert('परीक्षा देने के लिए कैमरा और माइक्रोफोन की अनुमति (Allow) अनिवार्य है!');
-        return false;
-      }
+      } catch (err) { alert('कैमरा और माइक्रोफोन अनुमति अनिवार्य है!'); return false; }
     }
 
     async function lockExamNow(reasonText) {
-      if (isLockedOrSubmitted) return;
-      isLockedOrSubmitted = true;
-
+      if (isLockedOrSubmitted) return; isLockedOrSubmitted = true;
       document.getElementById('live-warning-banner').style.display = 'none';
       document.getElementById('lock-reason-text').textContent = reasonText;
       document.getElementById('lock-modal').style.display = 'flex';
-
-      try {
-        await fetch('/api/exam/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reg_no, answers, status: 'LOCKED', reason: reasonText })
-        });
-      } catch (e) {}
+      try { await fetch('/api/exam/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg_no, test_id, answers, status: 'LOCKED' }) }); } catch (e) {}
     }
 
-    function redirectAfterLock() {
-      location.href = '/login.html?reg=' + encodeURIComponent(reg_no);
-    }
-
+    function redirectAfterLock() { location.href = '/login.html?reg=' + encodeURIComponent(reg_no); }
     function renderQ() {
       if (!questions.length) return;
-      const q = questions[idx];
-      if (qStatus[q.id] === 'not_visited') qStatus[q.id] = 'not_answered';
-
+      const q = questions[idx]; if (qStatus[q.id] === 'not_visited') qStatus[q.id] = 'not_answered';
       document.getElementById('q-num').textContent = idx + 1;
       document.getElementById('q-marks').textContent = `सही: +${q.marks} | गलत: -${q.negative_marks}`;
       document.getElementById('q-text').textContent = q.question_text;
-
-      const opts = [['A', q.opt_a], ['B', q.opt_b], ['C', q.opt_c], ['D', q.opt_d]];
-      document.getElementById('options-box').innerHTML = opts.map(([k, v]) => `
-        <label class="opt-label">
-          <input type="radio" name="opt" value="${k}" ${answers[q.id] === k ? 'checked' : ''} onchange="answers[${q.id}]='${k}';">
-          <strong>(${k})</strong> ${v}
-        </label>
-      `).join('');
+      document.getElementById('options-box').innerHTML = [['A', q.opt_a], ['B', q.opt_b], ['C', q.opt_c], ['D', q.opt_d]]
+        .map(([k, v]) => `<label class="opt-label"><input type="radio" name="opt" value="${k}" ${answers[q.id] === k ? 'checked' : ''} onchange="answers[${q.id}]='${k}';"> <strong>(${k})</strong> ${v}</label>`).join('');
       renderPalette();
     }
-
-    function saveAndNext() {
-      const q = questions[idx];
-      qStatus[q.id] = answers[q.id] ? 'answered' : 'not_answered';
-      if (idx < questions.length - 1) { idx++; renderQ(); }
-      else { renderPalette(); }
-    }
-
-    function markForReview() {
-      const q = questions[idx];
-      qStatus[q.id] = 'marked';
-      if (idx < questions.length - 1) { idx++; renderQ(); }
-      else { renderPalette(); }
-    }
-
+    function saveAndNext() { const q = questions[idx]; qStatus[q.id] = answers[q.id] ? 'answered' : 'not_answered'; if (idx < questions.length - 1) { idx++; renderQ(); } else renderPalette(); }
+    function markForReview() { qStatus[questions[idx].id] = 'marked'; if (idx < questions.length - 1) { idx++; renderQ(); } else renderPalette(); }
     function prevQ() { if (idx > 0) { idx--; renderQ(); } }
-
-    function clearResp() {
-      const q = questions[idx];
-      delete answers[q.id];
-      qStatus[q.id] = 'not_answered';
-      renderQ();
-    }
-
+    function clearResp() { const q = questions[idx]; delete answers[q.id]; qStatus[q.id] = 'not_answered'; renderQ(); }
     function renderPalette() {
       let ans = 0, notAns = 0, notVis = 0, mark = 0;
       document.getElementById('palette').innerHTML = questions.map((q, i) => {
-        const st = qStatus[q.id] || 'not_visited';
-        let cls = '';
-        if (st === 'answered') { cls = 'answered'; ans++; }
-        else if (st === 'not_answered') { cls = 'not-answered'; notAns++; }
-        else if (st === 'marked') { cls = 'marked'; mark++; }
-        else { notVis++; }
+        const st = qStatus[q.id] || 'not_visited'; let cls = '';
+        if (st === 'answered') { cls = 'answered'; ans++; } else if (st === 'not_answered') { cls = 'not-answered'; notAns++; } else if (st === 'marked') { cls = 'marked'; mark++; } else notVis++;
         return `<button class="p-btn ${cls} ${i === idx ? 'current' : ''}" onclick="idx=${i};renderQ();">${i + 1}</button>`;
       }).join('');
-
-      document.getElementById('cnt-ans').textContent = ans;
-      document.getElementById('cnt-notans').textContent = notAns;
-      document.getElementById('cnt-notvis').textContent = notVis;
-      document.getElementById('cnt-mark').textContent = mark;
+      document.getElementById('cnt-ans').textContent = ans; document.getElementById('cnt-notans').textContent = notAns;
+      document.getElementById('cnt-notvis').textContent = notVis; document.getElementById('cnt-mark').textContent = mark;
     }
-
     function tickTimer() {
-      if (isLockedOrSubmitted) return;
-      timeLeft--;
-      const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
-      const s = String(timeLeft % 60).padStart(2, '0');
-      document.getElementById('timer').textContent = `${m}:${s}`;
+      if (isLockedOrSubmitted) return; timeLeft--;
+      document.getElementById('timer').textContent = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`;
       if (timeLeft <= 0) finishExam('COMPLETED', 'Time Over');
     }
-
     async function finishExam(status, reason = '') {
       if (isLockedOrSubmitted) return;
-      if (status === 'COMPLETED' && reason === 'Submitted by Candidate') {
-        if (!confirm('क्या आप वाकई परीक्षा फाइनल सबमिट करना चाहते हैं?')) return;
-      }
+      if (status === 'COMPLETED' && reason === 'Submitted by Candidate' && !confirm('क्या आप परीक्षा सबमिट करना चाहते हैं?')) return;
       isLockedOrSubmitted = true;
-      await fetch('/api/exam/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reg_no, answers, status, reason })
-      });
-      alert(`परीक्षा समाप्त (${status})! आपका स्कोर सुरक्षित कर लिया गया है।`);
-      location.href = '/login.html?reg=' + encodeURIComponent(reg_no);
+      await fetch('/api/exam/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg_no, test_id, answers, status }) });
+      alert(`परीक्षा समाप्त (${status})!`); location.href = '/login.html?reg=' + encodeURIComponent(reg_no);
     }
-
     initPortal();
   </script>
 </body>
