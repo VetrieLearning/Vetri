@@ -68,16 +68,9 @@
     .profile-box h4 { color: var(--primary); font-size: 16px; }
     .profile-box span { display: block; color: var(--secondary); font-size: 13px; font-weight: 700; margin: 3px 0 8px; }
     .profile-box p {
-      font-size: 13px;
-      color: #334155;
-      font-style: italic;
-      background: #f8fafc;
-      padding: 12px;
-      border-radius: 4px;
-      border: 1px solid #e2e8f0;
-      text-align: justify;
-      text-justify: inter-word;
-      line-height: 1.65;
+      font-size: 13px; color: #334155; font-style: italic; background: #f8fafc;
+      padding: 12px; border-radius: 4px; border: 1px solid #e2e8f0;
+      text-align: justify; text-justify: inter-word; line-height: 1.65;
     }
 
     #dynamic-page-view { display: none; }
@@ -261,16 +254,12 @@
     }
 
     async function loadSiteData() {
+      // Clear stale cache so updated settings load immediately
+      localStorage.removeItem('vetri_site_cache');
       try {
-        const cached = localStorage.getItem('vetri_site_cache');
-        if (cached) applyDataToDOM(JSON.parse(cached));
-      } catch (e) {}
-
-      try {
-        const res = await fetch('/api/site-data', { cache: 'no-store' });
+        const res = await fetch('/api/site-data?v=' + Date.now(), { cache: 'no-store' });
         const freshData = await res.json();
         applyDataToDOM(freshData);
-        localStorage.setItem('vetri_site_cache', JSON.stringify(freshData));
       } catch (e) {
         console.error(e);
       }
@@ -278,10 +267,7 @@
 
     function renderBanners() {
       const slider = document.getElementById('hero-slider');
-      if (!siteData.banners || !siteData.banners.length) {
-        slider.style.display = 'none';
-        return;
-      }
+      if (!siteData.banners || !siteData.banners.length) { slider.style.display = 'none'; return; }
       slider.style.display = 'block';
       slider.innerHTML = siteData.banners.map((b, i) => `
         <div class="slide ${i === 0 ? 'active' : ''}">
@@ -329,12 +315,8 @@
     function openPage(slug) {
       const page = (siteData.pages || []).find(p => p.slug === slug);
       let rawContent = page ? page.content : '';
-
       const match = rawContent.match(/^<!--REDIRECT:(.*?)-->\n?/);
-      if (match && match[1]) {
-        window.open(match[1], '_blank');
-        return;
-      }
+      if (match && match[1]) { window.open(match[1], '_blank'); return; }
 
       const defaultTitles = {
         about: 'संस्था का परिचय',
@@ -343,7 +325,6 @@
         result: 'चयन परिणाम',
         contact: 'संपर्क करें'
       };
-
       document.getElementById('home-grid').style.display = 'none';
       document.getElementById('dynamic-page-view').style.display = 'block';
       document.getElementById('page-view-title').textContent = (page && page.title) ? page.title : (defaultTitles[slug] || slug.toUpperCase());
