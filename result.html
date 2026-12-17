@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>चयन परिणाम, रैंक व उत्तर कुंजी (Result & Answer Key)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #1e293b; }
+    .header { background: #0b3c6d; color: #fff; padding: 14px 5%; border-bottom: 4px solid #d9531e; display: flex; justify-content: space-between; align-items: center; }
+    .login-card { max-width: 420px; margin: 60px auto; background: #fff; padding: 28px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.1); }
+    .container { max-width: 960px; margin: 22px auto; padding: 0 15px; }
+    .card { background: #fff; border-radius: 8px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; margin-bottom: 14px; font-size: 14px; }
+    .btn { background: #0b3c6d; color: #fff; border: none; padding: 11px 18px; border-radius: 5px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .btn-print { background: #16a34a; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 15px; }
+    .stat-box { padding: 14px; border-radius: 8px; text-align: center; color: #fff; }
+    .q-card { border: 1px solid #cbd5e1; border-left: 5px solid #94a3b8; border-radius: 6px; padding: 14px; margin-bottom: 14px; background: #fff; }
+    .q-card.CORRECT { border-left-color: #16a34a; background: #f0fdf4; }
+    .q-card.WRONG { border-left-color: #dc2626; background: #fef2f2; }
+    .opt-row { padding: 6px 10px; border-radius: 4px; margin-top: 5px; font-size: 14px; border: 1px solid #e2e8f0; background: #fff; }
+    .opt-correct { background: #dcfce7; border-color: #16a34a; font-weight: 700; color: #166534; }
+    .opt-wrong { background: #fee2e2; border-color: #dc2626; font-weight: 700; color: #991b1b; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header no-print">
+    <strong>🏆 चयन परिणाम, रैंक व उत्तर समीक्षा (Result Portal)</strong>
+    <a href="/" style="color:#fff;font-weight:bold;">🏠 मुख्य पृष्ठ</a>
+  </div>
+
+  <!-- RESULT LOGIN -->
+  <div class="login-card" id="res-login">
+    <h2 style="color:#0b3c6d;margin-top:0;text-align:center;">अपना परिणाम व रैंक देखें</h2>
+    <label>रजिस्ट्रेशन नंबर (Registration No.)</label>
+    <input id="reg_no" placeholder="जैसे: UP202600110" />
+    <label>जन्मतिथि (Date of Birth)</label>
+    <input type="date" id="dob" />
+    <button class="btn" style="width:100%;" onclick="fetchResult()">🔍 परिणाम देखें (View Result)</button>
+  </div>
+
+  <!-- RESULT SHEET & FULL QUESTION REVIEW -->
+  <div class="container" id="res-view" style="display:none;">
+    <div style="text-align:right;margin-bottom:12px;" class="no-print">
+      <button class="btn btn-print" onclick="window.print()">🖨️ रिजल्ट व उत्तर कुंजी प्रिंट करें</button>
+      <button class="btn" style="background:#dc2626;margin-left:8px;" onclick="location.href='/result.html'">दूसरा रिजल्ट देखें</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0b3c6d;padding-bottom:10px;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 id="r-org" style="margin:0;color:#0b3c6d;">VETRI e-Learning</h2>
+          <p style="margin:4px 0 0;color:#d9531e;font-weight:700;">आधिकारिक स्कोरकार्ड, रैंक एवं उत्तर कुंजी</p>
+        </div>
+        <div style="text-align:right;">
+          <span style="background:#d97706;color:#fff;padding:6px 14px;border-radius:20px;font-weight:800;font-size:17px;">
+            🏅 Rank: #<span id="r-rank">1</span> / <span id="r-total-cands">1</span>
+          </span>
+        </div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;margin-top:14px;font-size:14px;">
+        <tr><th style="border:1px solid #cbd5e1;padding:8px;background:#f8fafc;">Reg No:</th><td id="r-reg" style="border:1px solid #cbd5e1;padding:8px;font-weight:700;"></td>
+            <th style="border:1px solid #cbd5e1;padding:8px;background:#f8fafc;">नाम:</th><td id="r-name" style="border:1px solid #cbd5e1;padding:8px;font-weight:700;"></td></tr>
+        <tr><th style="border:1px solid #cbd5e1;padding:8px;background:#f8fafc;">पिता का नाम:</th><td id="r-father" style="border:1px solid #cbd5e1;padding:8px;"></td>
+            <th style="border:1px solid #cbd5e1;padding:8px;background:#f8fafc;">योजना / कक्षा:</th><td id="r-post" style="border:1px solid #cbd5e1;padding:8px;"></td></tr>
+      </table>
+
+      <div class="stats-grid">
+        <div class="stat-box" style="background:#0b3c6d;"><div style="font-size:24px;font-weight:800;" id="r-score">0</div><div>कुल प्राप्तांक (Score)</div></div>
+        <div class="stat-box" style="background:#475569;"><div style="font-size:24px;font-weight:800;" id="s-total">0</div><div>कुल प्रश्न</div></div>
+        <div class="stat-box" style="background:#16a34a;"><div style="font-size:24px;font-weight:800;" id="s-correct">0</div><div>सही (Correct)</div></div>
+        <div class="stat-box" style="background:#dc2626;"><div style="font-size:24px;font-weight:800;" id="s-wrong">0</div><div>गलत (Wrong)</div></div>
+        <div class="stat-box" style="background:#64748b;"><div style="font-size:24px;font-weight:800;" id="s-skip">0</div><div>छोड़े गए (Skipped)</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;color:#0b3c6d;">📋 आपके द्वारा हल किए गए सभी प्रश्न व सही उत्तर</h3>
+      <div id="questions-review-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const p = new URLSearchParams(location.search);
+    if (p.get('reg')) document.getElementById('reg_no').value = p.get('reg');
+
+    async function fetchResult() {
+      const reg_no = document.getElementById('reg_no').value.trim();
+      const dob = document.getElementById('dob').value.trim();
+      if (!reg_no || !dob) return alert('कृपया रजिस्ट्रेशन नंबर और जन्मतिथि दर्ज करें!');
+
+      const res = await fetch('/api/candidate/result', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no, dob })
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) return alert(d.error || 'परिणाम उपलब्ध नहीं है।');
+
+      document.getElementById('res-login').style.display = 'none';
+      document.getElementById('res-view').style.display = 'block';
+
+      const c = d.candidate, s = d.summary;
+      document.getElementById('r-org').textContent = (d.settings && d.settings.site_title_hi) || 'VETRI e-Learning';
+      document.getElementById('r-rank').textContent = c.rank;
+      document.getElementById('r-total-cands').textContent = c.total_candidates;
+      document.getElementById('r-reg').textContent = c.reg_no;
+      document.getElementById('r-name').textContent = c.full_name;
+      document.getElementById('r-father').textContent = c.father_name;
+      document.getElementById('r-post').textContent = `${c.post_name} (${c.qualification})`;
+      document.getElementById('r-score').textContent = c.exam_score;
+
+      document.getElementById('s-total').textContent = s.total;
+      document.getElementById('s-correct').textContent = s.correct;
+      document.getElementById('s-wrong').textContent = s.wrong;
+      document.getElementById('s-skip').textContent = s.skipped;
+
+      document.getElementById('questions-review-list').innerHTML = (d.review || []).map((q, i) => {
+        const badge = q.status === 'CORRECT'
+          ? '<span style="color:#16a34a;font-weight:800;">✅ सही (+' + q.marks + ')</span>'
+          : (q.status === 'WRONG'
+            ? '<span style="color:#dc2626;font-weight:800;">❌ गलत (-' + q.negative_marks + ')</span>'
+            : '<span style="color:#64748b;font-weight:700;">⚪ छोड़ा गया (0)</span>');
+
+        const opts = [['A', q.opt_a], ['B', q.opt_b], ['C', q.opt_c], ['D', q.opt_d]];
+        const optsHtml = opts.map(([k, v]) => {
+          let cls = 'opt-row';
+          let tag = '';
+          if (k === q.correct_opt) { cls += ' opt-correct'; tag = ' ✓ (सही उत्तर)'; }
+          if (k === q.user_opt && k !== q.correct_opt) { cls += ' opt-wrong'; tag = ' ✗ (आपका उत्तर)'; }
+          if (k === q.user_opt && k === q.correct_opt) { tag = ' ✓ (आपका सही उत्तर)'; }
+          return `<div class="${cls}"><strong>(${k})</strong> ${v}${tag}</div>`;
+        }).join('');
+
+        return `
+          <div class="q-card ${q.status}">
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <strong>Q${i + 1}. ${q.question_text}</strong>
+              <span style="white-space:nowrap;">${badge}</span>
+            </div>
+            ${optsHtml}
+          </div>
+        `;
+      }).join('') || '<p>कोई प्रश्न रिकॉर्ड उपलब्ध नहीं है।</p>';
+    }
+  </script>
+</body>
+</html>
